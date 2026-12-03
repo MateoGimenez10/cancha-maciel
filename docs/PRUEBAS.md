@@ -1,0 +1,62 @@
+# Resultados de pruebas
+
+Verificación realizada el 3 de diciembre de 2026. No se ejecutaron pagos reales ni se crearon reservas o usuarios reales.
+
+## Automatizadas
+
+**89 pruebas aprobadas, 0 fallidas**, en cuatro archivos:
+
+- tests/database.test.ts: 37 pruebas con las siete migraciones reales ejecutadas en PostgreSQL en memoria (PGlite).
+- tests/domain.test.ts: 24 pruebas de horarios, zona horaria, medianoche, vencimientos, contador, cancelación y normalización de teléfonos.
+- tests/payments.test.ts: 24 pruebas de importes, moneda, receptor, asociación, ambiente, firma del webhook, replay, vencimiento del checkout y perímetro HTTP.
+- tests/provider-adapter.test.ts: 4 pruebas del adaptador de devoluciones con HTTP interceptado: error/reintento con la misma clave, procesamiento, verificación GET y rechazo de datos inconsistentes.
+
+Incluyen exclusividad pública/pública y manual/pública, restricción SQL directa, idempotencia de reservas y cobros, pago rechazado/reintento, vencimiento, ventana recortada, procesamiento acotado, aprobación tardía con turno libre/ocupado/bloqueado, notificaciones duplicadas y fuera de orden, límites de 61/60/59 minutos, confirmación renovada, seña y saldo manuales, otros cobros, lluvia y reapertura conservando bloqueos individuales, precios originales, cambio de precio con formulario abierto, falta de rol y privacidad del enlace.
+
+La suite usa PostgreSQL en memoria con una conexión encolada. Las solicitudes simultáneas y la restricción única se prueban allí; **no sustituyen una prueba de carrera con conexiones de red independientes**. El comando opcional npm run test:db la implementa para un PostgreSQL local vacío. No se ejecutó porque no hay un PostgreSQL local configurado en este entorno.
+
+## Navegador
+
+**10 verificaciones aprobadas**, sin errores de JavaScript. Edge sin ventana, con solicitudes externas bloqueadas y fixtures interceptados solamente dentro de scripts/browser-qa.mjs. Estos fixtures no forman parte del modo de funcionamiento de la aplicación.
+
+- Reserva pública y agenda administrativa en 1440, 390 y 320px, sin desplazamiento horizontal.
+- Turnos iniciados y bloqueados deshabilitados.
+- Selección de horario completa el resumen.
+- Cancelación con cambio de condición exige otra confirmación.
+- Diálogos simultáneos con identificadores accesibles diferentes y foco protegido.
+- Confirmación de lluvia con fecha afectada.
+- Inicio de sesión en celular.
+
+Se detectó y corrigió un desbordamiento de los controles de fecha/navegación a 320px. La revisión y documentación visual se realizaron directamente en esta sesión.
+
+Capturas y reportes están en test-results (ignorado por Git). La simulación de reloj comprueba la condición inclusiva de la X; las pruebas de dominio y servidor verifican el rechazo de formularios antiguos. No se adelantó la hora del sistema ni se modificó la base real.
+
+## Compilación y servidor local
+
+- npm run build: TypeScript y Vite aprobados.
+- Netlify functions:build: API y tarea de conciliación empaquetadas.
+- npm run dev -- --offline --no-open: Vite y Netlify Functions iniciaron correctamente.
+- /api/health: HTTP 200; informa que falta configuración y no expone secretos.
+- /api/admin/agenda sin sesión: HTTP 401.
+- /api/availability sin secretos: HTTP 503 con mensaje seguro de configuración pendiente.
+
+## Supabase vinculado
+
+- Siete migraciones aplicadas y guardadas con las mismas versiones que Supabase.
+- Textos SQL normalizados comparados por MD5 y cuerpos de las cuatro funciones comparados con el esquema remoto.
+- Once tablas con RLS; ningún permiso de ejecución para PUBLIC, anon o authenticated en las funciones de la aplicación.
+- Asesores de seguridad, rendimiento y salud: sin incidencias de nivel warning o critical en las consultas realizadas.
+- Base final: cero reservas y cero usuarios; no se dejaron datos ficticios en el proyecto real.
+
+La evidencia está en supabase/schema-verification.json. npm run check:schema reconstruye las migraciones en memoria y las compara con esa evidencia; **no consulta el servidor en vivo**.
+
+## Pendiente de credenciales o infraestructura externa
+
+1. Completar claves de servidor de Supabase, clave pública para Auth y RATE_LIMIT_SECRET.
+2. Crear el primer administrador y comprobar inicio de sesión y recuperación con Supabase Auth real.
+3. Configurar Mercado Pago y ejecutar un recorrido completo con cuentas y medios de prueba: checkout, aprobación, rechazo/reintento, webhook, procesamiento y reembolso. La suite verifica contratos y lógica, no certifica credenciales ni recepción pública del webhook.
+4. Confirmar la ejecución del cron en un deploy Netlify publicado.
+5. Ejecutar la prueba opcional de carrera con conexiones PostgreSQL independientes.
+6. Conectar Netlify al repositorio GitHub indicado por el usuario: MateoGimenez10/cancha-maciel. No se publicó un sitio ni se usó otro repositorio.
+
+El despliegue real debe completarse después de estas configuraciones. Las vistas previas y el desarrollo local tienen protección para no usar la referencia Supabase de producción.

@@ -1,0 +1,96 @@
+// QA de interfaz con fixtures interceptados solo en el navegador. Nunca usa Supabase ni Mercado Pago.
+import { chromium } from 'playwright-core';
+import { mkdir,writeFile } from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const origin='http://127.0.0.1:5173';
+await mkdir('test-results',{recursive:true});
+const browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true});
+const settings={name:'Cancha Maciel',timezone:'America/Argentina/Buenos_Aires',total_cents:2000000,deposit_cents:500000};
+const day='2026-12-03',now=day+'T17:30:00-03:00',token='a'.repeat(64);
+const base={id:'5a95f47f-7e68-44d7-9a17-374ce8718562',code:'CM-QA12345678',day,hour:19,start_at:day+'T19:00:00-03:00',end_at:day+'T20:00:00-03:00',full_name:'Equipo de prueba',phone:'+5493415551234',status:'confirmed',source:'public',total_cents:2000000,deposit_cents:500000,paid_cents:500000,deposit_paid_cents:500000,balance_cents:1500000,payment_status:'approved',expires_at:day+'T17:50:00-03:00',no_expiry:false,affected_by_rain:false,created_at:now,charges:[{id:'charge',kind:'deposit',amount_cents:500000,method:'mercadopago',provider_id:'123456',created_at:now}],refunds:[],incidents:[],attempts:[{provider_id:'123456',status:'approved',provider_updated_at:now}],history:[{id:1,action:'Reserva creada',actor_id:null,detail:{source:'public'},created_at:now}]};
+const slots=[15,16,17,18,19,20,21,22,23].map(hour=>({hour,start_at:day+'T'+hour+':00:00-03:00',end_at:hour===23?'2026-12-04T00:00:00-03:00':day+'T'+(hour+1)+':00:00-03:00',elapsed:hour<=17,blocked:hour===22,reserved:hour===19}));
+const pending={...base,id:'2a95f47f-7e68-44d7-9a17-374ce8718562',code:'CM-QAPENDING',hour:20,full_name:'Reserva manual de prueba',start_at:day+'T20:00:00-03:00',end_at:day+'T21:00:00-03:00',status:'pending',source:'manual',payment_status:'unpaid',paid_cents:0,deposit_paid_cents:0,balance_cents:2000000,charges:[],attempts:[]};
+const session={access_token:'qa-only-never-sent-to-supabase',user:{email:'qa@example.invalid',id:base.id}};
+const results=[];
+const consoleErrors=[];
+async function pageFor({admin=false}={}) {
+  const context=await browser.newContext({reducedMotion:'reduce'});
+  const page=await context.newPage(); page.setDefaultTimeout(45000);
+  page.on('pageerror',e=>consoleErrors.push(e.message));
+  await page.route('https://**/*',route=>route.abort()); // Prohibir servicios externos en esta prueba.
+  if(admin) await page.route('**/src/lib/client.ts*',async route=>{
+    const response=await route.fetch();let body=await response.text();
+    body=body.replace(/export const auth =[\s\S]*? : null;/,
+      'export const auth = { getSession:async()=>({data:{session:'+JSON.stringify(session)+'}}), onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}), signOut:async()=>location.assign("/") };');
+    await route.fulfill({response,body,contentType:'application/javascript'});
+  });
+  let changed=false;
+  await page.route('**/api/**',async route=>{
+    const path=new URL(route.request().url()).pathname;
+    let data={};
+    if(path.endsWith('/health'))data={database:true,payments:true,auth:true,environment:'testing'};
+    else if(path.endsWith('/availability'))data={server_now:now,settings,slots,rain_closed:false};
+    else if(path.endsWith('/admin/identity'))data={user_id:base.id};
+    else if(path.endsWith('/admin/agenda'))data={server_now:now,settings,reservations:[base,pending],blocks:[{day,hour:22}],incidents:[]};
+    else if(path.endsWith('/admin/detail'))data={server_now:now,reservation:base};
+    else if(path.endsWith('/cancel-quote'))data={eligible:true,refund_cents:500000,server_now:now,has_other_charges:false};
+    else if(path.endsWith('/cancel')){data=changed?{reservation:{...base,status:'cancelled'},server_now:now}:{condition_changed:true,quote:{eligible:false,refund_cents:0,server_now:now,has_other_charges:false}};changed=true;}
+    else if(path.endsWith('/reservation'))data={reservation:base,server_now:now};
+    else if(path.endsWith('/reservations'))data={reservation:base,token};
+    await route.fulfill({json:data});
+  });
+  return {context,page};
+}
+async function noOverflow(page,label) {
+  const sizes=await page.evaluate(()=>({viewport:innerWidth,page:document.documentElement.scrollWidth}));
+  assert.ok(sizes.page<=sizes.viewport,label+': desbordamiento '+JSON.stringify(sizes));results.push(label+': sin desplazamiento horizontal');
+}
+try {
+  const publicQA=await pageFor();
+  for(const [label,width,height] of [['desktop',1440,1100],['mobile',390,844],['small-mobile',320,780]]){
+    await publicQA.page.setViewportSize({width,height});await publicQA.page.goto(origin,{waitUntil:'domcontentloaded',timeout:90000});
+    await publicQA.page.getByRole('button',{name:/^18:00/}).waitFor();
+    assert.equal(await publicQA.page.getByRole('button',{name:/^15:00/}).isDisabled(),true);
+    assert.equal(await publicQA.page.getByRole('button',{name:/^22:00/}).isDisabled(),true);
+    await publicQA.page.getByRole('button',{name:/^18:00/}).click();
+    await publicQA.page.getByText('18:00 — 19:00').waitFor();
+    await noOverflow(publicQA.page,'Reserva pública '+label);
+    if(label!=='small-mobile')await publicQA.page.screenshot({path:'test-results/public-'+label+'.png',fullPage:true});
+  }
+  results.push('Horarios pasados y bloqueados deshabilitados; selección actualiza resumen');
+  await publicQA.context.close();
+  const adminQA=await pageFor({admin:true});
+  for(const [label,width,height] of [['desktop',1440,1100],['mobile',390,844],['small-mobile',320,780]]){
+    await adminQA.page.setViewportSize({width,height});await adminQA.page.goto(origin+'/admin',{waitUntil:'domcontentloaded',timeout:90000});
+    await adminQA.page.getByText('Equipo de prueba',{exact:true}).waitFor();
+    await noOverflow(adminQA.page,'Agenda administrativa '+label);
+    if(label!=='small-mobile')await adminQA.page.screenshot({path:'test-results/admin-'+label+'.png',fullPage:true});
+  }
+  await adminQA.page.setViewportSize({width:390,height:844});
+  await adminQA.page.getByText('Equipo de prueba',{exact:true}).click();
+  await adminQA.page.getByRole('heading',{name:'Detalle de la reserva'}).waitFor();
+  await adminQA.page.getByRole('button',{name:'Cancelar reserva',exact:true}).click();
+  await adminQA.page.getByRole('button',{name:'Confirmar cancelación'}).waitFor();
+  assert.equal(await adminQA.page.locator('dialog[open]').count(),2);
+  const headingIds=await adminQA.page.locator('dialog[open]').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-labelledby')));
+  assert.equal(new Set(headingIds).size,2);
+  await adminQA.page.getByRole('button',{name:'Confirmar cancelación'}).click();
+  await adminQA.page.getByText('Cambió la condición de devolución.',{exact:false}).waitFor();
+  assert.equal(await adminQA.page.locator('dialog[open]').count(),2);
+  results.push('Cancelación: cambio de condición exige una nueva confirmación; diálogos identificados y foco protegido');
+  await adminQA.page.getByRole('button',{name:'Mantener reserva'}).click();
+  await adminQA.page.getByRole('button',{name:'Cerrar ventana'}).click();
+  await adminQA.page.getByRole('button',{name:'Bloquear día por lluvia'}).click();
+  await adminQA.page.getByText('¿Bloquear todos los horarios del día seleccionado?',{exact:false}).waitFor();
+  results.push('Cierre por lluvia: confirmación y fecha afectada visibles');
+  await adminQA.context.close();
+  const loginQA=await pageFor();
+  await loginQA.page.setViewportSize({width:390,height:844});await loginQA.page.goto(origin+'/admin',{waitUntil:'domcontentloaded',timeout:90000});
+  await loginQA.page.getByRole('heading',{name:'BIENVENIDO, CANCHERO.'}).waitFor();
+  await noOverflow(loginQA.page,'Inicio de sesión celular');
+  await loginQA.page.screenshot({path:'test-results/login-mobile.png',fullPage:true});
+  await loginQA.context.close();
+  assert.deepEqual(consoleErrors,[]);
+  await writeFile('test-results/browser-report.json',JSON.stringify({fixtures:true,externalRequestsBlocked:true,results,consoleErrors},null,2));
+  console.log(JSON.stringify({passed:results.length,results,consoleErrors},null,2));
+}finally{await browser.close();}

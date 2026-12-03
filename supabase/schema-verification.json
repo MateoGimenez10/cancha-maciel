@@ -1,0 +1,63 @@
+{
+  "project_ref": "psqmhgrmzqxmlycbbaxm",
+  "verified_at": "2026-12-03 20:57:24 UTC",
+  "functions": [
+    {
+      "name": "cm_booking_json",
+      "source_md5": "bcba41f1e9733f181537f6fa66e92ac8"
+    },
+    {
+      "name": "cm_command",
+      "source_md5": "a493e47f80e1e2115f43a941fc7605bf"
+    },
+    {
+      "name": "cm_payment_deadline",
+      "source_md5": "50d107ad6a0d515e685ea5fce36a7164"
+    },
+    {
+      "name": "cm_refund_eligible",
+      "source_md5": "bb1162f32b097faa7c6321cdd5008df2"
+    }
+  ],
+  "auth_users": 0,
+  "migrations": [
+    {
+      "name": "initial_schema",
+      "version": "20261203195630",
+      "source_md5": "19ec1895c2cf7e0398683963250b59ce"
+    },
+    {
+      "name": "transactional_api",
+      "version": "20261203195847",
+      "source_md5": "ffc9a7c55ed09618fe6ed7455d955577"
+    },
+    {
+      "name": "verified_rules",
+      "version": "20261203202148",
+      "source_md5": "f8107df81c4c0f303dbb6f39152cc81e"
+    },
+    {
+      "name": "creation_clock_and_refund_audit",
+      "version": "20261203203352",
+      "source_md5": "6138a8542eddb65964066b12144d87f0"
+    },
+    {
+      "name": "price_quote_guard",
+      "version": "20261203204017",
+      "source_md5": "ff5c39a3dc5e4354a937b2151ba0a4d2"
+    },
+    {
+      "name": "reconcile_late_payments",
+      "version": "20261203204500",
+      "source_md5": "1811615d78603a73393feb3c135209eb"
+    },
+    {
+      "name": "late_reconciliation_alias_fix",
+      "version": "20261203205342",
+      "source_md5": "8436864bf6ff50596ed33e1b090eb78f"
+    }
+  ],
+  "reservations": 0,
+  "rls_table_count": 11,
+  "public_function_grants": 0
+}
