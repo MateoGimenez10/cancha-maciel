@@ -31,7 +31,7 @@
 
 .topbar-controls{display:flex;align-items:center;gap:18px}.topbar-controls>a{display:flex;gap:8px;align-items:center;text-decoration:none}.mobile-signout{display:none}@media(max-width:950px){.mobile-signout{display:inline-block;font-size:.75rem}.topbar-controls>a{display:none}}
 
-/* Ajustes confirmados en 320px: controles t�ctiles y texto operativo legible. */
+/* Ajustes confirmados en 320px: controles táctiles y texto operativo legible. */
 .row-person small,.row-time small,.row-balance small,.agenda-row .status,.daily-summary>div>span,.weather-bar small{font-size:.875rem}
 .row-person small{overflow-wrap:anywhere}.public-slot small,.public-slot>span:nth-child(2){font-size:.875rem}.date-picker input{font-size:.875rem}
 @media(max-width:700px){.toolbar-actions{display:grid;grid-template-columns:auto minmax(0,1fr) 32px;gap:4px}.toolbar-actions .date-picker{margin-left:0;justify-content:center;min-width:0}.toolbar-actions .date-picker label{min-width:0;max-width:125px}.toolbar-actions .date-picker input{width:100%;max-width:125px;padding:8px 5px}.toolbar-actions>.icon-button{width:32px}.toolbar-actions>.button{padding:8px 10px;min-width:40px}.sidebar nav>button{width:auto;flex:1;min-width:0}}
