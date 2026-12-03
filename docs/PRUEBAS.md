@@ -4,7 +4,7 @@ Verificación realizada el 3 de diciembre de 2026. No se ejecutaron pagos reales
 
 ## Automatizadas
 
-**89 pruebas aprobadas, 0 fallidas**, en cuatro archivos:
+**99 pruebas aprobadas, 0 fallidas**, en seis archivos:
 
 - tests/database.test.ts: 37 pruebas con las siete migraciones reales ejecutadas en PostgreSQL en memoria (PGlite).
 - tests/domain.test.ts: 24 pruebas de horarios, zona horaria, medianoche, vencimientos, contador, cancelación y normalización de teléfonos.
@@ -14,6 +14,9 @@ Verificación realizada el 3 de diciembre de 2026. No se ejecutaron pagos reales
 Incluyen exclusividad pública/pública y manual/pública, restricción SQL directa, idempotencia de reservas y cobros, pago rechazado/reintento, vencimiento, ventana recortada, procesamiento acotado, aprobación tardía con turno libre/ocupado/bloqueado, notificaciones duplicadas y fuera de orden, límites de 61/60/59 minutos, confirmación renovada, seña y saldo manuales, otros cobros, lluvia y reapertura conservando bloqueos individuales, precios originales, cambio de precio con formulario abierto, falta de rol y privacidad del enlace.
 
 La suite usa PostgreSQL en memoria con una conexión encolada. Las solicitudes simultáneas y la restricción única se prueban allí; **no sustituyen una prueba de carrera con conexiones de red independientes**. El comando opcional npm run test:db la implementa para un PostgreSQL local vacío. No se ejecutó porque no hay un PostgreSQL local configurado en este entorno.
+
+- tests/deployment-context.test.ts: 9 pruebas de metadatos reales de Netlify, aislamiento de invocaciones, versiones no publicadas, previews, origen y encabezados falsificados.
+- tests/scheduled-context.test.ts: 1 prueba de propagación del contexto a la conciliación programada.
 
 ## Navegador
 
@@ -57,6 +60,13 @@ La evidencia está en supabase/schema-verification.json. npm run check:schema re
 3. Configurar Mercado Pago y ejecutar un recorrido completo con cuentas y medios de prueba: checkout, aprobación, rechazo/reintento, webhook, procesamiento y reembolso. La suite verifica contratos y lógica, no certifica credenciales ni recepción pública del webhook.
 4. Confirmar la ejecución del cron en un deploy Netlify publicado.
 5. Ejecutar la prueba opcional de carrera con conexiones PostgreSQL independientes.
-6. Conectar Netlify al repositorio GitHub indicado por el usuario: MateoGimenez10/cancha-maciel. No se publicó un sitio ni se usó otro repositorio.
+6. El usuario ya conectó Netlify y publicó https://canchapelado.netlify.app. Falta cargar las variables y comprobar la conexión real de la agenda. No se usó otro repositorio.
 
 El despliegue real debe completarse después de estas configuraciones. Las vistas previas y el desarrollo local tienen protección para no usar la referencia Supabase de producción.
+
+
+## Verificación del primer deploy público
+
+La portada y /admin respondieron HTTP 200; /api/health y la ruta directa de Functions devolvieron JSON HTTP 200. El endpoint administrativo sin sesión devolvió HTTP 401. El diagnóstico indicó database: false, auth: false y payments: false: la publicación funciona y las conexiones todavía no están configuradas.
+
+Se corrigió una dependencia incorrecta de la variable de build CONTEXT: la API y la tarea programada reciben ahora los metadatos nativos context.deploy, aislados por invocación mediante AsyncLocalStorage. Las 99 pruebas y la compilación pasaron después de la corrección. Las funciones se empaquetaron para Netlify. No se ejecutaron pagos ni se cambiaron reservas reales.

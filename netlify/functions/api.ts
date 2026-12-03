@@ -2,6 +2,7 @@ import type { Context } from '@netlify/functions';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import { admin, AppError, checkOrigin, config, json, rateLimit, requirePayments, rpc, sha256 } from '../lib/runtime';
+import { withDeployment, type FunctionContext } from '../lib/runtime';
 import { checkout, maintenance, reconcilePayment, refundOne, validSignature } from '../lib/mercadopago';
 import { normalizePhone } from '../../src/lib/domain';
 import type { CancellationQuote, Reservation } from '../../src/lib/types';
@@ -22,7 +23,7 @@ async function body(request:Request) {
   if(Buffer.byteLength(text)>16384) throw new AppError(413,'La solicitud es demasiado grande.','BODY_TOO_LARGE');
   try {return JSON.parse(text||'{}');} catch {throw new AppError(400,'La solicitud no tiene un formato válido.','INVALID_JSON');}
 }
-export async function handle(request:Request, context:Pick<Context,'ip'>={ip:'127.0.0.1'}) {
+async function dispatch(request:Request, context:Pick<Context,'ip'>) {
   const requestId=randomUUID();
   try {
     const url=new URL(request.url);
@@ -139,6 +140,9 @@ export async function handle(request:Request, context:Pick<Context,'ip'>={ip:'12
     console.error('request_failed',{request_id:requestId,type:error instanceof Error?error.name:'unknown'});
     return json({error:'No pudimos completar la operación. Reintentá en un momento.',code:'INTERNAL_ERROR',request_id:requestId},500);
   }
+}
+export function handle(request:Request,context:FunctionContext={ip:'127.0.0.1'}) {
+  return withDeployment(context,request.url,()=>dispatch(request,context));
 }
 export default handle;
 

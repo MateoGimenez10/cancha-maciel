@@ -1,5 +1,20 @@
 import { createClient } from '@supabase/supabase-js';
 import { createHash, createHmac } from 'node:crypto';
+import { AsyncLocalStorage } from 'node:async_hooks';
+import type { Context } from '@netlify/functions';
+
+export type FunctionContext = Pick<Context,'ip'> & Partial<Pick<Context,'deploy'>>;
+const invocation = new AsyncLocalStorage<{context?:string;published?:boolean;origin?:string}>();
+
+// Netlify entrega el contexto de publicación como metadatos de la invocación.
+// CONTEXT y DEPLOY_PRIME_URL son variables de build, no de Functions.
+export function withDeployment<T>(context:Partial<Pick<Context,'deploy'>>,requestUrl:string|undefined,work:()=>Promise<T>) {
+  return invocation.run({
+    context:context.deploy?.context,
+    published:context.deploy?.published,
+    origin:requestUrl?new URL(requestUrl).origin:undefined,
+  },work);
+}
 
 export class AppError extends Error {
   constructor(public status:number, message:string, public code='REQUEST_FAILED') { super(message); }
@@ -8,14 +23,16 @@ export function config(env:NodeJS.ProcessEnv=process.env) {
   const url=env.SUPABASE_URL || '';
   const ref=url.match(/^https:\/\/([a-z0-9]+)\.supabase\.co\/?$/)?.[1];
   const production=env.APP_ENV==='production';
-  const deployedProduction=env.CONTEXT==='production';
-  const preview=!!env.CONTEXT && !deployedProduction && env.CONTEXT!=='dev';
+  const current=invocation.getStore();
+  const deployContext=current?.context ?? env.CONTEXT;
+  const deployedProduction=deployContext==='production' && current?.published!==false;
+  const preview=!!deployContext && !deployedProduction && deployContext!=='dev';
   const productionRefs=new Set(['psqmhgrmzqxmlycbbaxm',env.PRODUCTION_SUPABASE_REF].filter(Boolean));
   if((production && !deployedProduction) || ((!production || preview) && productionRefs.has(ref))) {
     throw new AppError(503,'Este entorno no puede usar la base de producción. Configurá un proyecto Supabase de pruebas.','ENVIRONMENT_ISOLATION');
   }
   return {
-    url, serviceKey:env.SUPABASE_SERVICE_ROLE_KEY || '', appUrl:((preview?env.DEPLOY_PRIME_URL:env.APP_URL)||env.APP_URL||'http://localhost:8888').replace(/\/$/,''),
+    url, serviceKey:env.SUPABASE_SERVICE_ROLE_KEY || '', appUrl:((preview?(current?.origin||env.DEPLOY_PRIME_URL):env.APP_URL)||env.APP_URL||env.URL||'http://localhost:8888').replace(/\/$/,''),
     mpToken:env.MP_ACCESS_TOKEN || '', webhookSecret:env.MP_WEBHOOK_SECRET || '',
     collectorId:env.MP_COLLECTOR_ID || '', rateSecret:env.RATE_LIMIT_SECRET || '',
     environment:production?'production':'testing', production,

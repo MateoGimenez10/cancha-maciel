@@ -67,9 +67,9 @@ Para generar RATE_LIMIT_SECRET:
 
 - La referencia vinculada psqmhgrmzqxmlycbbaxm está protegida como producción.
 - Local y Deploy Previews deben usar una base separada y pagos de prueba.
-- APP_ENV=production solo se permite cuando Netlify informa CONTEXT=production.
+- APP_ENV=production solo se permite cuando los metadatos nativos context.deploy.context indican production y la versión está publicada.
 - No establezcas CONTEXT=production localmente para eludir esta protección.
-- Configurá las variables de producción únicamente en ese contexto de Netlify. Para previews usá variables diferentes; APP_URL usa DEPLOY_PRIME_URL cuando está disponible.
+- Configurá las variables de producción únicamente en ese contexto de Netlify. Para previews usá variables diferentes; APP_URL usa el origen real de la invocación para los previews; en producción se usa el valor configurado o URL.
 - Las devoluciones también respetan el proyecto y el ambiente de cada pago.
 - Las funciones programadas de Netlify corren automáticamente en el deploy publicado, no en previews.
 
@@ -164,7 +164,7 @@ Documentación de [Scheduled Functions](https://docs.netlify.com/build/functions
 9. En Functions comprobá que reconcile tenga la etiqueta Scheduled y próxima ejecución.
 10. Ejecutá las pruebas de integración externas con cuentas de prueba antes de habilitar cobros reales.
 
-La conexión y el permiso de escritura en MateoGimenez10/cancha-maciel se comprobaron. No hay una conexión Netlify disponible en este entorno y no se publicó un sitio automáticamente.
+El usuario publicó el sitio en https://canchapelado.netlify.app. La página y las funciones responden. Todavía faltan las variables de conexión. Seguí [la guía para activar Netlify](docs/ACTIVAR-NETLIFY.md); en esta computadora está preparado el archivo privado .env.netlify para importar, con la clave de servidor pendiente de completar.
 
 ## Pruebas y estructura
 
