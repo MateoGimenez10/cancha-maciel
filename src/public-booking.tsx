@@ -3,7 +3,7 @@ import { CalendarDays, Check, CheckCircle2, Clock3, CreditCard, LockKeyhole, Shi
 import { Football } from './football';
 import { Brand, DatePicker, Message, PriceSummary, SlotHeading, Spinner } from './components';
 import { api, createSecret, lastReservation, privateLink, rememberReservation } from './lib/client';
-import { DEFAULT_SETTINGS, endLabel, formatDay, HOURS, hourLabel, isElapsed, localDay, POLICY, shiftDay } from './lib/domain';
+import { DEFAULT_SETTINGS, endLabel, formatDay, HOURS, hourLabel, isElapsed, localDay, PAYMENT_WINDOW_MINUTES, POLICY, shiftDay } from './lib/domain';
 import { useClock, usePoll } from './lib/hooks';
 import type { Availability, Health, Reservation } from './lib/types';
 
@@ -49,7 +49,7 @@ export function PublicBooking() {
   return <div className="public-app">
     <a href="#reservar" className="skip-link">Ir a los horarios</a>
     <div className="public-top">
-      <header className="public-nav"><Brand/><nav aria-label="Principal"><a href="#reservar" className="nav-current">Reservar turno</a><a href="/admin" className="admin-entry"><LockKeyhole size={16}/> Administración</a></nav></header>
+      <header className="public-nav"><Brand/><nav aria-label="Principal"><a href="#reservar" className="nav-current">Reservar turno</a></nav></header>
       <section className="public-hero"><div><h1>Futbol 5</h1><div className="hero-facts"><span><Clock3 size={19}/> Todos los días · 15 a 00 h</span></div></div><Football/></section>
     </div>
     <main className="booking-layout" id="reservar">
@@ -89,13 +89,13 @@ export function PublicBooking() {
             {error&&<Message>{error}</Message>}
             <button className="button primary full" type="submit" disabled={selected===null||busy||!data||!health?.payments}>{busy?<Spinner label="Reservando…"/>:<><LockKeyhole size={18}/> Reservar y pagar seña</>}</button>
             {health&&!health.payments&&<p className="setup-note">Los pagos están pendientes de configuración. No se realizarán cobros ni reservas de prueba.</p>}
-            <p className="deadline-note"><Clock3 size={16}/> Tenés hasta 30 minutos para pagar, o hasta el inicio del turno si falta menos.</p>
+            <p className="deadline-note"><Clock3 size={16}/> Tenés hasta {PAYMENT_WINDOW_MINUTES} minutos para pagar, o hasta el inicio del turno si falta menos.</p>
           </form>
         </div>
       </aside>
     </main>
     {savedToken&&<div className="return-reservation"><Check size={18}/><span>¿Ya tenés una reserva?</span><a href={'/reserva#'+savedToken}>Consultar mi última reserva</a></div>}
-    <footer className="public-footer"><Brand compact/><a href="/admin">Acceso para el canchero</a></footer>
+    <footer className="public-footer"><Brand compact/></footer>
   </div>;
 }
 

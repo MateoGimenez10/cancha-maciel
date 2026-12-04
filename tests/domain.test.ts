@@ -6,7 +6,7 @@ describe('horarios de Argentina',()=>{
   it('cambia de mes y año',()=>{expect(shiftDay('2026-12-31',1)).toBe('2027-01-01');});
   it.each([0,1,60])('marca X desde el instante exacto de inicio +%s segundos',seconds=>{const start='2026-12-03T15:00:00-03:00';expect(isElapsed(start,Date.parse(start)+seconds*1000)).toBe(true);});
   it('mantiene disponible un turno un instante antes',()=>{const start='2026-12-03T15:00:00-03:00';expect(isElapsed(start,Date.parse(start)-1)).toBe(false);});
-  it('recorta los 30 minutos al inicio',()=>{expect(expiresAt(0,8*60_000)).toBe(8*60_000);expect(expiresAt(0,90*60_000)).toBe(30*60_000);});
+  it('limita el plazo a 15 minutos o al inicio del turno',()=>{expect(expiresAt(0,8*60_000)).toBe(8*60_000);expect(expiresAt(0,90*60_000)).toBe(15*60_000);});
   it.each([[61,true],[60,true],[59,false]])('cancelar con %i minutos: devolución %s',(minutes,expected)=>expect(refundEligible(0,minutes*60_000)).toBe(expected));
   it('no muestra contadores negativos',()=>expect(countdown('2026-12-03T15:00:00Z',Date.parse('2026-12-03T16:00:00Z'))).toBe('00:00'));
 });

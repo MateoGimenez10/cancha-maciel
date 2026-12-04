@@ -73,6 +73,8 @@ Agenda en una columna de nueve filas. Navegación lateral en escritorio y navega
 
 La cabecera pública contiene el título «Futbol 5», los horarios y una pelota 3D. En celular conserva dos columnas para el título y la pelota, con ancho acotado para evitar desbordes. Se retiraron los textos promocionales indicados por el usuario y el párrafo del pie.
 
+La navegación pública muestra solo reservas y horarios. El panel tiene un enlace privado validado en el servidor, y su estructura aparece únicamente después de comprobar sesión y rol administrativo. /admin muestra una página 404 sin formulario. El mensaje previo a reservar indica el plazo de 15 minutos o hasta el inicio del turno si falta menos.
+
 Ancho público máximo 1248px. Puntos de adaptación observados: 1200, 950, 700 y 370px. La versión de 320px organiza los controles de fecha en una grilla con columna central flexible y los iconos de navegación encima de su texto.
 
 ## Elevation & Depth

@@ -1,6 +1,4 @@
 {
-  "project_ref": "psqmhgrmzqxmlycbbaxm",
-  "verified_at": "2026-12-03 20:57:24 UTC",
   "functions": [
     {
       "name": "cm_booking_json",
@@ -12,7 +10,7 @@
     },
     {
       "name": "cm_payment_deadline",
-      "source_md5": "50d107ad6a0d515e685ea5fce36a7164"
+      "source_md5": "24e69479da0a1d0d9e23e3cf5ea5ff7c"
     },
     {
       "name": "cm_refund_eligible",
@@ -55,8 +53,15 @@
       "name": "late_reconciliation_alias_fix",
       "version": "20261203205342",
       "source_md5": "8436864bf6ff50596ed33e1b090eb78f"
+    },
+    {
+      "name": "payment_window_fifteen_minutes",
+      "version": "20261204010139",
+      "source_md5": "4d5248fc237ef20afd0d54543f87409f"
     }
   ],
+  "project_ref": "psqmhgrmzqxmlycbbaxm",
+  "verified_at": "2026-12-04 01:08:18 UTC",
   "reservations": 0,
   "rls_table_count": 11,
   "public_function_grants": 0

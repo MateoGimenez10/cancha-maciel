@@ -31,7 +31,7 @@ afterAll(async()=>{await db?.close();});
 describe('reservas transaccionales sobre PostgreSQL',()=>{
   it('crea retención con importes inmutables y fecha de vencimiento',async()=>{
     const r=await reserve();expect(r.total_cents).toBe(2000000);expect(r.deposit_cents).toBe(500000);expect(r.balance_cents).toBe(2000000);
-    expect(Date.parse(r.expires_at)-Date.parse(r.created_at)).toBe(30*60_000);expect(r.status).toBe('pending');
+    expect(Date.parse(r.expires_at)-Date.parse(r.created_at)).toBe(15*60_000);expect(r.status).toBe('pending');
   });
   it('dos solicitudes simultáneas obtienen un solo turno',async()=>{
     const result=await Promise.allSettled([reserve(),reserve()]);expect(result.filter(x=>x.status==='fulfilled')).toHaveLength(1);expect(result.filter(x=>x.status==='rejected')).toHaveLength(1);
@@ -45,6 +45,16 @@ describe('reservas transaccionales sobre PostgreSQL',()=>{
   });
   it('reintentar la creación no duplica reserva ni reinicia plazo',async()=>{
     const p=input();const a=await command('reserve',p);const b=await command('reserve',p);expect(b.id).toBe(a.id);expect(b.expires_at).toBe(a.expires_at);
+  });
+  it('las reservas manuales también tienen 15 minutos si no hay excepción',async()=>{
+    const r=await reserve(15,true);
+    expect(Date.parse(r.expires_at)-Date.parse(r.created_at)).toBe(15*60_000);
+  });
+  it('reintentar una reserva anterior conserva su vencimiento guardado',async()=>{
+    const p=input();const r=await command('reserve',p);
+    await db.query("update cm_reservations set expires_at=created_at+interval '30 minutes' where id=$1",[r.id]);
+    const retried=await command('reserve',p);
+    expect(Date.parse(retried.expires_at)-Date.parse(retried.created_at)).toBe(30*60_000);
   });
   it('rechaza un formulario con fecha pasada aunque estuviera abierto',async()=>{
     const old={...input(),day:'2020-01-01'};await expect(command('reserve',old)).rejects.toThrow('SLOT_STARTED');

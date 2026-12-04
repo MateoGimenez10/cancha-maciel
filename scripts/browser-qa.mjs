@@ -7,13 +7,14 @@ await mkdir('test-results',{recursive:true});
 const browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true,args:['--enable-unsafe-swiftshader']});
 const settings={name:'Cancha Maciel',timezone:'America/Argentina/Buenos_Aires',total_cents:2000000,deposit_cents:500000};
 const day='2026-12-03',now=day+'T17:30:00-03:00',token='a'.repeat(64);
-const base={id:'5a95f47f-7e68-44d7-9a17-374ce8718562',code:'CM-QA12345678',day,hour:19,start_at:day+'T19:00:00-03:00',end_at:day+'T20:00:00-03:00',full_name:'Equipo de prueba',phone:'+5493415551234',status:'confirmed',source:'public',total_cents:2000000,deposit_cents:500000,paid_cents:500000,deposit_paid_cents:500000,balance_cents:1500000,payment_status:'approved',expires_at:day+'T17:50:00-03:00',no_expiry:false,affected_by_rain:false,created_at:now,charges:[{id:'charge',kind:'deposit',amount_cents:500000,method:'mercadopago',provider_id:'123456',created_at:now}],refunds:[],incidents:[],attempts:[{provider_id:'123456',status:'approved',provider_updated_at:now}],history:[{id:1,action:'Reserva creada',actor_id:null,detail:{source:'public'},created_at:now}]};
+const adminPath='/canchero/'+'b'.repeat(64); // Solo fixture; no es un enlace real.
+const base={id:'5a95f47f-7e68-44d7-9a17-374ce8718562',code:'CM-QA12345678',day,hour:19,start_at:day+'T19:00:00-03:00',end_at:day+'T20:00:00-03:00',full_name:'Equipo de prueba',phone:'+5493415551234',status:'confirmed',source:'public',total_cents:2000000,deposit_cents:500000,paid_cents:500000,deposit_paid_cents:500000,balance_cents:1500000,payment_status:'approved',expires_at:day+'T17:45:00-03:00',no_expiry:false,affected_by_rain:false,created_at:now,charges:[{id:'charge',kind:'deposit',amount_cents:500000,method:'mercadopago',provider_id:'123456',created_at:now}],refunds:[],incidents:[],attempts:[{provider_id:'123456',status:'approved',provider_updated_at:now}],history:[{id:1,action:'Reserva creada',actor_id:null,detail:{source:'public'},created_at:now}]};
 const slots=[15,16,17,18,19,20,21,22,23].map(hour=>({hour,start_at:day+'T'+hour+':00:00-03:00',end_at:hour===23?'2026-12-04T00:00:00-03:00':day+'T'+(hour+1)+':00:00-03:00',elapsed:hour<=17,blocked:hour===22,reserved:hour===19}));
 const pending={...base,id:'2a95f47f-7e68-44d7-9a17-374ce8718562',code:'CM-QAPENDING',hour:20,full_name:'Reserva manual de prueba',start_at:day+'T20:00:00-03:00',end_at:day+'T21:00:00-03:00',status:'pending',source:'manual',payment_status:'unpaid',paid_cents:0,deposit_paid_cents:0,balance_cents:2000000,charges:[],attempts:[]};
 const session={access_token:'qa-only-never-sent-to-supabase',user:{email:'qa@example.invalid',id:base.id}};
 const results=[];
 const consoleErrors=[];
-async function pageFor({admin=false,reducedMotion='reduce'}={}) {
+async function pageFor({admin=false,authorized=true,reducedMotion='reduce'}={}) {
   const context=await browser.newContext({reducedMotion});
   const page=await context.newPage(); page.setDefaultTimeout(45000);
   page.on('pageerror',e=>consoleErrors.push(e.message));
@@ -30,7 +31,10 @@ async function pageFor({admin=false,reducedMotion='reduce'}={}) {
     let data={};
     if(path.endsWith('/health'))data={database:true,payments:true,auth:true,environment:'testing'};
     else if(path.endsWith('/availability'))data={server_now:now,settings,slots,rain_closed:false};
-    else if(path.endsWith('/admin/identity'))data={user_id:base.id};
+    else if(path.endsWith('/admin/identity')){
+      if(!authorized)return route.fulfill({status:403,json:{error:'Tu cuenta no tiene permiso de administrador.',code:'FORBIDDEN'}});
+      data={user_id:base.id};
+    }
     else if(path.endsWith('/admin/agenda'))data={server_now:now,settings,reservations:[base,pending],blocks:[{day,hour:22}],incidents:[]};
     else if(path.endsWith('/admin/detail'))data={server_now:now,reservation:base};
     else if(path.endsWith('/cancel-quote'))data={eligible:true,refund_cents:500000,server_now:now,has_other_charges:false};
@@ -62,6 +66,8 @@ try {
     const copy=await publicQA.page.locator('body').innerText();
     for(const removed of ['Juntá a tu equipo.','Nos vemos en la cancha.','EMPIEZA ACÁ.','60 MINUTOS.','TODO EL FÚTBOL.','Horarios de Argentina · Importes en ARS'])assert.equal(copy.includes(removed),false);
     assert.equal(await publicQA.page.locator('.public-footer p,.hero-pitch,.pitch-tag').count(),0);
+    assert.equal(await publicQA.page.locator('a[href^="/admin"],a[href^="/canchero"]').count(),0);
+    await publicQA.page.getByText('Tenés hasta 15 minutos para pagar, o hasta el inicio del turno si falta menos.').waitFor();
     assert.equal(await publicQA.page.locator('.public-top').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(79, 157, 69)');
     await publicQA.page.getByRole('button',{name:/^18:00/}).waitFor();
     assert.equal(await publicQA.page.getByRole('button',{name:/^15:00/}).isDisabled(),true);
@@ -81,6 +87,7 @@ try {
   results.push('Horarios pasados y bloqueados deshabilitados; selección actualiza resumen');
   results.push('Verde césped, título Futbol 5 y eliminación de las frases solicitadas');
   await publicQA.context.close();
+  results.push('Página pública sin enlaces al panel y plazo de pago de 15 minutos');
   const motionQA=await pageFor({reducedMotion:'no-preference'});
   await motionQA.page.goto(origin,{waitUntil:'domcontentloaded',timeout:90000});
   await motionQA.page.locator('.football-canvas[data-renderer="webgl"]').waitFor();
@@ -100,7 +107,7 @@ try {
   await motionQA.context.close();
   const adminQA=await pageFor({admin:true});
   for(const [label,width,height] of [['desktop',1440,1100],['mobile',390,844],['small-mobile',320,780]]){
-    await adminQA.page.setViewportSize({width,height});await adminQA.page.goto(origin+'/admin',{waitUntil:'domcontentloaded',timeout:90000});
+    await adminQA.page.setViewportSize({width,height});await adminQA.page.goto(origin+adminPath,{waitUntil:'domcontentloaded',timeout:90000});
     await adminQA.page.getByText('Equipo de prueba',{exact:true}).waitFor();
     await noOverflow(adminQA.page,'Agenda administrativa '+label);
     if(label!=='small-mobile')await adminQA.page.screenshot({path:'test-results/admin-'+label+'.png',fullPage:true});
@@ -124,11 +131,21 @@ try {
   results.push('Cierre por lluvia: confirmación y fecha afectada visibles');
   await adminQA.context.close();
   const loginQA=await pageFor();
-  await loginQA.page.setViewportSize({width:390,height:844});await loginQA.page.goto(origin+'/admin',{waitUntil:'domcontentloaded',timeout:90000});
+  await loginQA.page.setViewportSize({width:390,height:844});await loginQA.page.goto(origin+adminPath,{waitUntil:'domcontentloaded',timeout:90000});
   await loginQA.page.getByRole('heading',{name:'BIENVENIDO, CANCHERO.'}).waitFor();
   await noOverflow(loginQA.page,'Inicio de sesión celular');
   await loginQA.page.screenshot({path:'test-results/login-mobile.png',fullPage:true});
   await loginQA.context.close();
+  const blockedQA=await pageFor({admin:true,authorized:false});
+  await blockedQA.page.goto(origin+adminPath,{waitUntil:'domcontentloaded',timeout:90000});
+  await blockedQA.page.getByRole('heading',{name:'Acceso no disponible'}).waitFor();
+  assert.equal(await blockedQA.page.locator('.admin-app,.sidebar').count(),0);
+  results.push('Cuenta sin rol: no se muestra la estructura del panel administrativo');
+  await blockedQA.page.goto(origin+'/admin',{waitUntil:'domcontentloaded',timeout:90000});
+  await blockedQA.page.getByRole('heading',{name:'Página no encontrada'}).waitFor();
+  assert.equal(await blockedQA.page.locator('.admin-app,.login-page').count(),0);
+  results.push('/admin no muestra el panel ni el formulario de acceso');
+  await blockedQA.context.close();
   assert.deepEqual(consoleErrors,[]);
   await writeFile('test-results/browser-report.json',JSON.stringify({fixtures:true,externalRequestsBlocked:true,results,consoleErrors},null,2));
   console.log(JSON.stringify({passed:results.length,results,consoleErrors},null,2));

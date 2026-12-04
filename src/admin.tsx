@@ -3,7 +3,7 @@ import type { Session } from '@supabase/supabase-js';
 import { CalendarDays, Check, ChevronRight, CircleDollarSign, CloudRain, ExternalLink, History, LayoutDashboard, LogOut, Plus, RefreshCw, Settings2, ShieldCheck, TriangleAlert, Users } from 'lucide-react';
 import { Brand, CopyLink, DatePicker, LockedLabel, Message, Modal, SlotHeading, Spinner, Status } from './components';
 import { api, ApiError, auth, createSecret } from './lib/client';
-import { DEFAULT_SETTINGS, endLabel, formatDay, HOURS, hourLabel, localDay, money } from './lib/domain';
+import { DEFAULT_SETTINGS, endLabel, formatDay, HOURS, hourLabel, localDay, money, PAYMENT_WINDOW_MINUTES } from './lib/domain';
 import { useClock, usePoll } from './lib/hooks';
 import { Cancellation, paymentLabels, refundLabels } from './reservation';
 import type { Agenda, Reservation, Settings } from './lib/types';
@@ -18,7 +18,7 @@ function Login() {
     e.preventDefault();if(!auth)return;setBusy(true);setError('');
     const values=new FormData(e.currentTarget),email=String(values.get('email'));
     try {
-      const result=reset?await auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/admin'}):await auth.signInWithPassword({email,password:String(values.get('password'))});
+      const result=reset?await auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname}):await auth.signInWithPassword({email,password:String(values.get('password'))});
       if(result.error)throw new Error(reset?'No pudimos enviar el enlace. Verificá el correo y reintentá.':'No pudimos iniciar sesión. Revisá tu correo y contraseña.');
       if(reset)setSent(true);
     }catch(e){setError(e instanceof Error?e.message:'No pudimos iniciar sesión.');}
@@ -35,8 +35,14 @@ export function Admin() {
     return ()=>data.subscription.unsubscribe();
   },[]);
   if(!loaded)return <main className="loading-page"><Spinner label="Comprobando sesión…"/></main>;
-  if(recovery&&session)return <PasswordRecovery onDone={()=>setRecovery(false)}/>;
-  return session?<AdminPanel session={session}/>:<Login/>;
+  return session?<VerifiedAdmin session={session} recovery={recovery} onRecoveryDone={()=>setRecovery(false)}/>:<Login/>;
+}
+function VerifiedAdmin({session,recovery,onRecoveryDone}:{session:Session;recovery:boolean;onRecoveryDone:()=>void}) {
+  const {data,error,loading,refresh}=usePoll<{user_id:string}>(signal=>api('admin/identity',{session,signal}),[session.access_token],60000);
+  if(loading)return <main className="loading-page"><Spinner label="Verificando acceso…"/></main>;
+  if(error)return <main className="fatal"><h1>Acceso no disponible</h1><Message>{error}</Message><div className="button-row"><button className="button" onClick={()=>void auth?.signOut()}>Volver a iniciar sesión</button><button className="button secondary" onClick={()=>void refresh()}>Reintentar</button></div></main>;
+  if(!data)return null;
+  return recovery?<PasswordRecovery onDone={onRecoveryDone}/>:<AdminPanel session={session}/>;
 }
 function PasswordRecovery({onDone}:{onDone:()=>void}) {
   const [error,setError]=useState(''),[busy,setBusy]=useState(false);
@@ -120,7 +126,7 @@ function ManualReservation({day,hour,session,settings,onClose,onDone}:{day:strin
     catch(e){setError(e instanceof Error?e.message:'No pudimos crear la reserva.');}
     finally{setBusy(false);}
   }
-  return <Modal title="Nueva reserva manual" onClose={()=>!busy&&onClose()}><p>{formatDay(day,true)} · {money(settings.total_cents)} el turno · Seña {money(settings.deposit_cents)}</p><form onSubmit={submit}><label htmlFor="manual-hour">Horario de inicio</label><select id="manual-hour" name="hour" defaultValue={hour} disabled={busy}>{HOURS.map(h=><option key={h} value={h}>{hourLabel(h)}</option>)}</select><label htmlFor="manual-name">Nombre y apellido</label><input id="manual-name" name="name" autoComplete="name" minLength={3} maxLength={100} required disabled={busy}/><label htmlFor="manual-phone">Teléfono con código de área</label><input id="manual-phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" required minLength={8} maxLength={30} disabled={busy}/><label className="checkbox-label"><input type="checkbox" name="no_expiry" disabled={busy}/><span>Mantener sin vencimiento de pago <small>Excepción manual explícita. El turno sigue sin permitir superposiciones.</small></span></label><p className="policy">Si no elegís la excepción, la reserva vence en 30 minutos o al inicio del turno, lo que ocurra primero.</p>{error&&<Message>{error}</Message>}<button className="button full" disabled={busy}>{busy?<Spinner label="Guardando…"/>:'Crear reserva'}</button></form></Modal>;
+  return <Modal title="Nueva reserva manual" onClose={()=>!busy&&onClose()}><p>{formatDay(day,true)} · {money(settings.total_cents)} el turno · Seña {money(settings.deposit_cents)}</p><form onSubmit={submit}><label htmlFor="manual-hour">Horario de inicio</label><select id="manual-hour" name="hour" defaultValue={hour} disabled={busy}>{HOURS.map(h=><option key={h} value={h}>{hourLabel(h)}</option>)}</select><label htmlFor="manual-name">Nombre y apellido</label><input id="manual-name" name="name" autoComplete="name" minLength={3} maxLength={100} required disabled={busy}/><label htmlFor="manual-phone">Teléfono con código de área</label><input id="manual-phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" required minLength={8} maxLength={30} disabled={busy}/><label className="checkbox-label"><input type="checkbox" name="no_expiry" disabled={busy}/><span>Mantener sin vencimiento de pago <small>Excepción manual explícita. El turno sigue sin permitir superposiciones.</small></span></label><p className="policy">Si no elegís la excepción, la reserva vence en {PAYMENT_WINDOW_MINUTES} minutos o al inicio del turno, lo que ocurra primero.</p>{error&&<Message>{error}</Message>}<button className="button full" disabled={busy}>{busy?<Spinner label="Guardando…"/>:'Crear reserva'}</button></form></Modal>;
 }
 function Prices({settings,session,onDone}:{settings:Settings;session:Session;onDone:()=>void}) {
   const [busy,setBusy]=useState(false),[error,setError]=useState('');

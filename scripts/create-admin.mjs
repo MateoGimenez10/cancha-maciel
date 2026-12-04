@@ -20,6 +20,6 @@ try {
   if(error||!data.user)throw new Error('No se pudo crear el usuario. Si ya existe, asigná su UUID en cm_admins desde el SQL Editor; no se cambió su contraseña.');
   const role=await db.from('cm_admins').insert({user_id:data.user.id});
   if(role.error)throw new Error('El usuario se creó sin permisos. Agregá su UUID a cm_admins con el SQL Editor.');
-  console.log('Administrador creado. Ingresá en /admin con el correo y la contraseña elegidos.');
+  console.log('Administrador creado. Ejecutá npm run admin:link y abrí ACCESO-ADMINISTRADOR.txt para entrar con el correo y la contraseña elegidos.');
 } catch(error) { muted=false;console.error(error instanceof Error?error.message:'No se pudo crear el administrador.');process.exitCode=1; }
 finally {rl.close();}

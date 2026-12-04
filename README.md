@@ -5,7 +5,7 @@ Aplicación de reservas de una cancha de fútbol 5. React + TypeScript + Vite, S
 ## Estado de la entrega
 
 - Implementadas ambas áreas, operaciones de servidor, cobros manuales, cancelaciones, devoluciones, cierres por lluvia y conciliación programada.
-- Siete migraciones aplicadas mediante el MCP autorizado al proyecto con referencia **psqmhgrmzqxmlycbbaxm**. SQL guardado en supabase/migrations.
+- Ocho migraciones aplicadas mediante el MCP autorizado al proyecto con referencia **psqmhgrmzqxmlycbbaxm**. SQL guardado en supabase/migrations.
 - Se verificaron textos de migraciones, cuerpos de funciones, RLS en las once tablas y ausencia de permisos públicos sobre las funciones privadas. La evidencia está en supabase/schema-verification.json.
 - No se crearon reservas, usuarios ni pagos reales para probar.
 - **La operación real requiere completar las credenciales de servidor y Mercado Pago y crear el primer administrador.** No hay modo de demostración en la aplicación.
@@ -22,7 +22,7 @@ Necesitás Node.js 22 LTS (22.12 o posterior) y npm.
 3. Copiá .env.example a .env.
 4. Para desarrollo, completá las credenciales de un proyecto **Supabase de pruebas**, distinto del de producción. Aplicá las migraciones allí, en orden, con Supabase CLI o SQL Editor. El proyecto de producción vinculado ya está migrado: no vuelvas a ejecutar las migraciones iniciales allí.
 5. Ejecutá npm run dev.
-6. Abrí http://localhost:8888. El panel está en http://localhost:8888/admin.
+6. Abrí http://localhost:8888. Para generar el acceso del canchero con el entorno local: npm run admin:link -- --env .env. APP_URL debe ser http://localhost:8888 en ese archivo.
 
 Comandos:
 
@@ -33,6 +33,7 @@ Comandos:
     npm run build                # TypeScript + compilación de producción
     npm run check:schema         # Archivos y funciones frente a evidencia remota guardada
     node scripts/create-admin.mjs
+    npm run admin:link           # Guarda el acceso privado en ACCESO-ADMINISTRADOR.txt
     node scripts/browser-qa.mjs  # QA con fixtures; requiere Vite en 5173 y Edge en Windows
     npm run test:db              # Opcional: carrera con conexiones PostgreSQL independientes, solo localhost
 
@@ -83,7 +84,7 @@ Opción recomendada, una vez configurado el servidor:
 2. Ejecutá node scripts/create-admin.mjs en una terminal interactiva.
 3. Ingresá el correo del canchero y una contraseña de al menos 12 caracteres. La contraseña se oculta y no se guarda en archivos ni argumentos.
 4. El asistente crea el usuario mediante Supabase Auth y agrega su UUID a cm_admins.
-5. Entrá a /admin con ese correo y contraseña.
+5. Ejecutá npm run admin:link y abrí el enlace de ACCESO-ADMINISTRADOR.txt con ese correo y contraseña. El comando usa .env.netlify si existe; para elegir otro archivo: npm run admin:link -- --env .env.
 
 Alternativa desde Supabase Dashboard:
 
@@ -97,7 +98,9 @@ Alternativa desde Supabase Dashboard:
 
 Ese SQL solo otorga permiso a un usuario que ya exista en Auth. No hay un formulario público de registro ni una política que convierta automáticamente a un usuario en administrador.
 
-Para recuperación de contraseña, configurá en Supabase Auth la URL del sitio y las URL permitidas de redirección, incluyendo https://TU-SITIO.netlify.app/admin y el /admin del entorno de pruebas. Configurá SMTP si vas a usar recuperación por correo.
+El panel no tiene enlaces en la página pública. /admin y sus subrutas devuelven HTTP 404. El acceso privado se verifica en una función de servidor y requiere además sesión válida y pertenecer a cm_admins; una cuenta sin ese rol no llega a ver la estructura del panel. ACCESO-ADMINISTRADOR.txt está excluido de Git. Guardá su enlace como favorito y regeneralo si rotás la clave privada de Supabase. No requiere nuevas variables en Netlify.
+
+Para recuperación de contraseña, configurá en Supabase Auth la URL del sitio y permití https://TU-SITIO.netlify.app/canchero/** y la misma ruta en el entorno de pruebas. El correo vuelve al enlace privado desde el que se solicitó. Configurá SMTP si vas a usar recuperación por correo.
 
 ## Activar Mercado Pago
 
@@ -126,7 +129,7 @@ Referencias oficiales consultadas: [Webhooks](https://www.mercadopago.com.ar/dev
 - Zona America/Argentina/Buenos_Aires. La disponibilidad incluye server_now.
 - Precio inicial ARS 20.000, seña 5.000 y saldo 15.000 después de recibir la seña.
 - Los precios se guardan en cada reserva. Si cambian mientras alguien tiene abierto el formulario, se exige revisar y confirmar los nuevos importes.
-- Retención: menor entre creación + 30 minutos e inicio. Reservas manuales también vencen, salvo excepción explícita sin vencimiento.
+- Retención: menor entre creación + 15 minutos e inicio. Reservas manuales también vencen, salvo excepción explícita sin vencimiento. Las reservas anteriores conservan su vencimiento guardado.
 - El servidor rechaza nuevas reservas para turnos iniciados, bloqueados u ocupados.
 - La X aparece automáticamente al llegar la hora, con reloj sincronizado con el servidor. Se vuelve a consultar al regresar a la pestaña.
 - Un índice único parcial impide dos reservas activas del mismo turno. Las escrituras comparten un advisory lock transaccional.
@@ -160,7 +163,7 @@ Documentación de [Scheduled Functions](https://docs.netlify.com/build/functions
 5. Completá las variables con alcance/contexto correcto. Producción usa la base ya migrada; las previews usan otra.
 6. Creá el primer administrador.
 7. Registrá el webhook de Mercado Pago y las URL permitidas en Supabase Auth.
-8. Publicá y verificá /, /admin, /reserva y /api/health. Esta última informa configuración, nunca claves.
+8. Publicá y verificá /, /reserva y /api/health. /admin debe devolver HTTP 404; el acceso privado generado debe abrir el inicio de sesión. /api/health informa configuración, nunca claves.
 9. En Functions comprobá que reconcile tenga la etiqueta Scheduled y próxima ejecución.
 10. Ejecutá las pruebas de integración externas con cuentas de prueba antes de habilitar cobros reales.
 

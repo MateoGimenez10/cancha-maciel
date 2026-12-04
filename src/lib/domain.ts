@@ -1,5 +1,6 @@
 export const TIMEZONE = 'America/Argentina/Buenos_Aires';
 export const HOURS = [15,16,17,18,19,20,21,22,23];
+export const PAYMENT_WINDOW_MINUTES = 15;
 export const POLICY = 'La seña se devuelve si cancelás con al menos 1 hora de anticipación al inicio del turno. Si falta menos de 1 hora, la cancelación será sin devolución de la seña';
 export const DEFAULT_SETTINGS = { name:'Cancha Maciel', timezone:TIMEZONE, total_cents:2000000, deposit_cents:500000 };
 export const money = (cents: number) => new Intl.NumberFormat('es-AR',{style:'currency',currency:'ARS',maximumFractionDigits:0}).format(cents/100);
@@ -12,7 +13,7 @@ export const formatTime = (iso: string) => new Intl.DateTimeFormat('es-AR',{time
 export const hourLabel = (hour:number) => String(hour).padStart(2,'0')+':00';
 export const endLabel = (hour:number) => hour===23?'00:00 (+1 día)':hourLabel(hour+1);
 export const isElapsed = (start: string, serverNow: number) => new Date(start).getTime()<=serverNow;
-export const expiresAt = (created: number, start: number) => Math.min(created+30*60_000,start);
+export const expiresAt = (created: number, start: number) => Math.min(created+PAYMENT_WINDOW_MINUTES*60_000,start);
 export const refundEligible = (now: number, start: number) => start-now>=60*60_000;
 export function normalizePhone(raw:string) {
   let digits=raw.replace(/\D/g,'');

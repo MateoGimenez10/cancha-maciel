@@ -14,7 +14,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:db": "node scripts/test-database.mjs",
-    "check:schema": "node scripts/check-schema.mjs"
+    "check:schema": "node scripts/check-schema.mjs",
+    "admin:link": "node scripts/create-admin-link.mjs"
   },
   "dependencies": {
     "@fontsource/barlow-condensed": "^5.2.7",

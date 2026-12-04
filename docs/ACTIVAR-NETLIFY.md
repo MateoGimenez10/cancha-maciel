@@ -1,6 +1,6 @@
 # Activar canchapelado.netlify.app
 
-El sitio ya está publicado en https://canchapelado.netlify.app. La página, /admin y las funciones responden; faltan las variables de conexión. Primero se habilita la agenda y el panel, después Mercado Pago.
+El sitio está publicado en https://canchapelado.netlify.app. El panel usa un enlace privado; /admin devuelve HTTP 404. Primero se habilita la agenda y el panel, después Mercado Pago.
 
 ## 1. Completar el archivo local
 
@@ -34,11 +34,13 @@ Con la clave privada ya completada en el archivo local, ejecutá en una terminal
 
     node --env-file=.env.netlify scripts/create-admin.mjs
 
-El asistente pide el correo y una contraseña de al menos 12 caracteres, que se oculta. Crea el usuario de Auth y agrega su permiso a cm_admins. Entrá después en https://canchapelado.netlify.app/admin.
+El asistente pide el correo y una contraseña de al menos 12 caracteres, que se oculta. Crea el usuario de Auth y agrega su permiso a cm_admins.
+
+Después ejecutá npm run admin:link. Abrí ACCESO-ADMINISTRADOR.txt y guardá su enlace como favorito. Este archivo es privado y está excluido de Git. El enlace se valida en el servidor y sigue requiriendo tu correo, contraseña y permiso de administrador. Si rotás la clave privada de Supabase, ejecutá el comando nuevamente. No hacen falta nuevas variables en Netlify.
 
 La alternativa desde el Dashboard de Supabase está en el README.
 
-Para recuperación de contraseña, configurá en Supabase Auth la URL del sitio https://canchapelado.netlify.app y permití la redirección https://canchapelado.netlify.app/admin.
+Para recuperación de contraseña, configurá en Supabase Auth la URL del sitio https://canchapelado.netlify.app y permití la redirección https://canchapelado.netlify.app/canchero/**.
 
 ## 4. Mercado Pago
 

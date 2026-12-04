@@ -4,9 +4,9 @@ Verificación realizada el 3 de diciembre de 2026. No se ejecutaron pagos reales
 
 ## Automatizadas
 
-**99 pruebas aprobadas, 0 fallidas**, en seis archivos:
+**121 pruebas aprobadas, 0 fallidas**, en siete archivos:
 
-- tests/database.test.ts: 37 pruebas con las siete migraciones reales ejecutadas en PostgreSQL en memoria (PGlite).
+- tests/database.test.ts: 39 pruebas con las ocho migraciones reales ejecutadas en PostgreSQL en memoria (PGlite). Incluyen el plazo de 15 minutos en reservas públicas/manuales y la conservación de vencimientos anteriores.
 - tests/domain.test.ts: 24 pruebas de horarios, zona horaria, medianoche, vencimientos, contador, cancelación y normalización de teléfonos.
 - tests/payments.test.ts: 24 pruebas de importes, moneda, receptor, asociación, ambiente, firma del webhook, replay, vencimiento del checkout y perímetro HTTP.
 - tests/provider-adapter.test.ts: 4 pruebas del adaptador de devoluciones con HTTP interceptado: error/reintento con la misma clave, procesamiento, verificación GET y rechazo de datos inconsistentes.
@@ -17,10 +17,11 @@ La suite usa PostgreSQL en memoria con una conexión encolada. Las solicitudes s
 
 - tests/deployment-context.test.ts: 9 pruebas de metadatos reales de Netlify, aislamiento de invocaciones, versiones no publicadas, previews, origen y encabezados falsificados.
 - tests/scheduled-context.test.ts: 1 prueba de propagación del contexto a la conciliación programada.
+- tests/admin-access.test.ts: 20 pruebas de enlace privado, HTTP 404, métodos, caché, previews, rotación de clave, sesión, rol y selección exacta de rutas.
 
 ## Navegador
 
-**13 verificaciones aprobadas**, sin errores de JavaScript. Edge sin ventana, con solicitudes externas bloqueadas y fixtures interceptados solamente dentro de scripts/browser-qa.mjs. Estos fixtures no forman parte del modo de funcionamiento de la aplicación.
+**16 verificaciones aprobadas**, sin errores de JavaScript. Edge sin ventana, con solicitudes externas bloqueadas y fixtures interceptados solamente dentro de scripts/browser-qa.mjs. Estos fixtures no forman parte del modo de funcionamiento de la aplicación.
 
 - Reserva pública y agenda administrativa en 1440, 390 y 320px, sin desplazamiento horizontal.
 - Turnos iniciados y bloqueados deshabilitados.
@@ -32,6 +33,8 @@ La suite usa PostgreSQL en memoria con una conexión encolada. Las solicitudes s
 - Verde césped, título «Futbol 5» y eliminación de las frases solicitadas de la portada y del pie.
 - Pelota 3D real con WebGL: rotación visible, pausa fuera de pantalla y alternativa estática con movimiento reducido.
 - Contraste de al menos 4,5:1 en las etiquetas del turno seleccionado sobre el verde.
+- Página pública sin enlaces administrativos y con mensaje de pago de 15 minutos.
+- Cuenta autenticada sin rol: no se monta la estructura del panel. /admin muestra una página no encontrada sin formulario de acceso.
 
 Se detectó y corrigió un desbordamiento de los controles de fecha/navegación a 320px. La revisión y documentación visual se realizaron directamente en esta sesión.
 
@@ -40,7 +43,7 @@ Capturas y reportes están en test-results (ignorado por Git). La simulación de
 ## Compilación y servidor local
 
 - npm run build: TypeScript y Vite aprobados.
-- Netlify functions:build: API y tarea de conciliación empaquetadas.
+- Netlify functions:build: API, entrada privada owner-entry y tarea de conciliación empaquetadas.
 - npm run dev -- --offline --no-open: Vite y Netlify Functions iniciaron correctamente.
 - /api/health: HTTP 200; informa que falta configuración y no expone secretos.
 - /api/admin/agenda sin sesión: HTTP 401.
@@ -48,7 +51,7 @@ Capturas y reportes están en test-results (ignorado por Git). La simulación de
 
 ## Supabase vinculado
 
-- Siete migraciones aplicadas y guardadas con las mismas versiones que Supabase.
+- Ocho migraciones aplicadas y guardadas con las mismas versiones que Supabase.
 - Textos SQL normalizados comparados por MD5 y cuerpos de las cuatro funciones comparados con el esquema remoto.
 - Once tablas con RLS; ningún permiso de ejecución para PUBLIC, anon o authenticated en las funciones de la aplicación.
 - Asesores de seguridad, rendimiento y salud: sin incidencias de nivel warning o critical en las consultas realizadas.
@@ -73,3 +76,9 @@ El despliegue real debe completarse después de estas configuraciones. Las vista
 La portada y /admin respondieron HTTP 200; /api/health y la ruta directa de Functions devolvieron JSON HTTP 200. El endpoint administrativo sin sesión devolvió HTTP 401. El diagnóstico indicó database: false, auth: false y payments: false: la publicación funciona y las conexiones todavía no están configuradas.
 
 Se corrigió una dependencia incorrecta de la variable de build CONTEXT: la API y la tarea programada reciben ahora los metadatos nativos context.deploy, aislados por invocación mediante AsyncLocalStorage. Las 99 pruebas y la compilación pasaron después de la corrección. Las funciones se empaquetaron para Netlify. No se ejecutaron pagos ni se cambiaron reservas reales.
+
+## Acceso privado y plazo de pago
+
+Después de esa primera publicación se retiraron los enlaces administrativos de la portada y del pie. Netlify tiene reglas HTTP 404 para /admin y sus subrutas. La entrada privada valida un HMAC en servidor antes de servir la aplicación y establece no-store, noindex y no-referrer. El panel completo requiere sesión y rol verificados por la API; el enlace por sí solo no otorga permisos. Las pruebas de navegador usan una ruta ficticia y prueban esta restricción de interfaz; la validación del HMAC y los estados HTTP se prueban con la función nativa aislada.
+
+La octava migración cambia únicamente la regla de vencimiento para nuevas reservas a 15 minutos o al comienzo del turno. No modifica vencimientos ya guardados. Las 121 pruebas, las 16 verificaciones de navegador, la compilación y el empaquetado de las tres funciones pasaron con estos cambios.

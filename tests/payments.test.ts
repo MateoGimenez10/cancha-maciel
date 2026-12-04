@@ -4,7 +4,7 @@ import { config,AppError } from '../netlify/lib/runtime';
 import { preferenceBody,validSignature,verifyPayment } from '../netlify/lib/mercadopago';
 import { handle } from '../netlify/functions/api';
 import type { Reservation } from '../src/lib/types';
-const reservation={id:'5a95f47f-7e68-44d7-9a17-374ce8718562',deposit_cents:500000,total_cents:2000000,day:'2026-12-04',hour:21,created_at:'2026-12-04T18:00:00Z',expires_at:'2026-12-04T18:30:00Z'} as Reservation;
+const reservation={id:'5a95f47f-7e68-44d7-9a17-374ce8718562',deposit_cents:500000,total_cents:2000000,day:'2026-12-04',hour:21,created_at:'2026-12-04T18:00:00Z',expires_at:'2026-12-04T18:15:00Z'} as Reservation;
 const environment={url:'https://testingref.supabase.co',serviceKey:'test',appUrl:'https://cancha.example',mpToken:'test',webhookSecret:'secret',collectorId:'123',rateSecret:'x'.repeat(32),environment:'testing',production:false};
 const raw={id:123456,status:'approved',transaction_amount:5000,currency_id:'ARS',external_reference:reservation.id,collector_id:123,live_mode:false,date_last_updated:'2026-12-04T18:20:00Z',metadata:{reservation_id:reservation.id,environment:'testing'}};
 describe('Mercado Pago: verificación independiente del navegador',()=>{
