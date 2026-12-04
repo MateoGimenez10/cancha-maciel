@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-03T20:52:46.037Z",
+  "generatedAt": "2026-12-04T00:40:19.018Z",
   "title": "Sistema visual: Cancha Maciel",
   "extensions": {
     "shadows": [
@@ -20,6 +20,11 @@
         "name": "dialog",
         "value": "180ms cubic-bezier(.16,1,.3,1)",
         "purpose": "Apertura de diálogo; anulada con movimiento reducido."
+      },
+      {
+        "name": "football",
+        "value": "30fps; 6s float; 0.20rad/s rotation",
+        "purpose": "Pelota 3D; pausa fuera de pantalla y alternativa estatica con movimiento reducido."
       }
     ],
     "breakpoints": [
@@ -48,7 +53,7 @@
       "refersTo": "button-primary",
       "description": "Acción principal.",
       "html": "<button class=\"ds-primary\">Reservar turno</button>",
-      "css": ".ds-primary{background:var(--volt,#ceff00);color:var(--ink,#181818);padding:12px 20px;min-height:48px;font:600 16px 'DM Sans',sans-serif;border:0;border-radius:8px;cursor:pointer;transition:background .16s}.ds-primary:hover{background:#badf14}.ds-primary:focus-visible{outline:3px solid #526900;outline-offset:4px}"
+      "css": ".ds-primary{background:var(--grass,#4f9d45);color:var(--ink,#181818);padding:12px 20px;min-height:48px;font:600 16px 'DM Sans',sans-serif;border:0;border-radius:8px;cursor:pointer;transition:background .16s}.ds-primary:hover{background:#65ae5c}.ds-primary:focus-visible{outline:3px solid #123318;outline-offset:4px}"
     },
     {
       "name": "Estado seña pagada",
@@ -59,14 +64,14 @@
     }
   ],
   "narrative": {
-    "overview": "Identidad deportiva moderna, definida por el pedido: verde voltio, negro suave y blanco.",
+    "overview": "Identidad deportiva moderna, definida por el pedido: verde césped, negro suave y blanco.",
     "keyCharacteristics": [
       "Lectura rápida",
       "Controles táctiles",
       "Estados explícitos"
     ],
     "dos": [
-      "Usar texto oscuro sobre verde voltio.",
+      "Usar texto oscuro sobre verde césped.",
       "Mantener etiquetas textuales de estado y precios separados en total, seña y saldo."
     ],
     "donts": [

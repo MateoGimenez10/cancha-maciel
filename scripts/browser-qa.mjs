@@ -4,7 +4,7 @@ import { mkdir,writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const origin='http://127.0.0.1:5173';
 await mkdir('test-results',{recursive:true});
-const browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true});
+const browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true,args:['--enable-unsafe-swiftshader']});
 const settings={name:'Cancha Maciel',timezone:'America/Argentina/Buenos_Aires',total_cents:2000000,deposit_cents:500000};
 const day='2026-12-03',now=day+'T17:30:00-03:00',token='a'.repeat(64);
 const base={id:'5a95f47f-7e68-44d7-9a17-374ce8718562',code:'CM-QA12345678',day,hour:19,start_at:day+'T19:00:00-03:00',end_at:day+'T20:00:00-03:00',full_name:'Equipo de prueba',phone:'+5493415551234',status:'confirmed',source:'public',total_cents:2000000,deposit_cents:500000,paid_cents:500000,deposit_paid_cents:500000,balance_cents:1500000,payment_status:'approved',expires_at:day+'T17:50:00-03:00',no_expiry:false,affected_by_rain:false,created_at:now,charges:[{id:'charge',kind:'deposit',amount_cents:500000,method:'mercadopago',provider_id:'123456',created_at:now}],refunds:[],incidents:[],attempts:[{provider_id:'123456',status:'approved',provider_updated_at:now}],history:[{id:1,action:'Reserva creada',actor_id:null,detail:{source:'public'},created_at:now}]};
@@ -13,8 +13,8 @@ const pending={...base,id:'2a95f47f-7e68-44d7-9a17-374ce8718562',code:'CM-QAPEND
 const session={access_token:'qa-only-never-sent-to-supabase',user:{email:'qa@example.invalid',id:base.id}};
 const results=[];
 const consoleErrors=[];
-async function pageFor({admin=false}={}) {
-  const context=await browser.newContext({reducedMotion:'reduce'});
+async function pageFor({admin=false,reducedMotion='reduce'}={}) {
+  const context=await browser.newContext({reducedMotion});
   const page=await context.newPage(); page.setDefaultTimeout(45000);
   page.on('pageerror',e=>consoleErrors.push(e.message));
   await page.route('https://**/*',route=>route.abort()); // Prohibir servicios externos en esta prueba.
@@ -45,20 +45,59 @@ async function noOverflow(page,label) {
   const sizes=await page.evaluate(()=>({viewport:innerWidth,page:document.documentElement.scrollWidth}));
   assert.ok(sizes.page<=sizes.viewport,label+': desbordamiento '+JSON.stringify(sizes));results.push(label+': sin desplazamiento horizontal');
 }
+function contrast(a,b){
+  const luminance=color=>{
+    const values=color.match(/[\d.]+/g).slice(0,3).map(Number).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4;});
+    return values[0]*.2126+values[1]*.7152+values[2]*.0722;
+  };
+  const values=[luminance(a),luminance(b)].sort((x,y)=>y-x);
+  return (values[0]+.05)/(values[1]+.05);
+}
 try {
   const publicQA=await pageFor();
   for(const [label,width,height] of [['desktop',1440,1100],['mobile',390,844],['small-mobile',320,780]]){
     await publicQA.page.setViewportSize({width,height});await publicQA.page.goto(origin,{waitUntil:'domcontentloaded',timeout:90000});
+    await publicQA.page.getByRole('heading',{name:'Futbol 5',exact:true}).waitFor();
+    await publicQA.page.locator('.football-canvas[data-renderer="webgl"]').waitFor();
+    const copy=await publicQA.page.locator('body').innerText();
+    for(const removed of ['Juntá a tu equipo.','Nos vemos en la cancha.','EMPIEZA ACÁ.','60 MINUTOS.','TODO EL FÚTBOL.','Horarios de Argentina · Importes en ARS'])assert.equal(copy.includes(removed),false);
+    assert.equal(await publicQA.page.locator('.public-footer p,.hero-pitch,.pitch-tag').count(),0);
+    assert.equal(await publicQA.page.locator('.public-top').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(79, 157, 69)');
     await publicQA.page.getByRole('button',{name:/^18:00/}).waitFor();
     assert.equal(await publicQA.page.getByRole('button',{name:/^15:00/}).isDisabled(),true);
     assert.equal(await publicQA.page.getByRole('button',{name:/^22:00/}).isDisabled(),true);
     await publicQA.page.getByRole('button',{name:/^18:00/}).click();
+    const selectedColors=await publicQA.page.locator('.public-slot.selected').evaluate(el=>({
+      background:getComputedStyle(el).backgroundColor,
+      label:getComputedStyle(el.querySelector('small')).color,
+      time:getComputedStyle(el.children[1]).color,
+    }));
+    assert.ok(contrast(selectedColors.background,selectedColors.label)>=4.5);
+    assert.ok(contrast(selectedColors.background,selectedColors.time)>=4.5);
     await publicQA.page.getByText('18:00 — 19:00').waitFor();
     await noOverflow(publicQA.page,'Reserva pública '+label);
     if(label!=='small-mobile')await publicQA.page.screenshot({path:'test-results/public-'+label+'.png',fullPage:true});
   }
   results.push('Horarios pasados y bloqueados deshabilitados; selección actualiza resumen');
+  results.push('Verde césped, título Futbol 5 y eliminación de las frases solicitadas');
   await publicQA.context.close();
+  const motionQA=await pageFor({reducedMotion:'no-preference'});
+  await motionQA.page.goto(origin,{waitUntil:'domcontentloaded',timeout:90000});
+  await motionQA.page.locator('.football-canvas[data-renderer="webgl"]').waitFor();
+  await motionQA.page.waitForFunction(()=>document.querySelector('.football-scene')?.dataset.motion==='running');
+  const firstBall=await motionQA.page.locator('.football-scene').screenshot();
+  await motionQA.page.waitForTimeout(400);
+  const nextBall=await motionQA.page.locator('.football-scene').screenshot();
+  assert.equal(firstBall.equals(nextBall),false);
+  await motionQA.page.locator('.public-footer').scrollIntoViewIfNeeded();
+  await motionQA.page.waitForFunction(()=>document.querySelector('.football-scene')?.dataset.motion==='paused');
+  await motionQA.page.emulateMedia({reducedMotion:'reduce'});
+  await motionQA.page.evaluate(()=>scrollTo(0,0));
+  await motionQA.page.waitForFunction(()=>document.querySelector('.football-scene')?.dataset.motion==='reduced');
+  assert.equal(await motionQA.page.locator('.football-body').evaluate(el=>getComputedStyle(el).animationName),'none');
+  results.push('Pelota 3D renderizada con WebGL; animación visible y pausada fuera de pantalla');
+  results.push('Preferencia de movimiento reducido: pelota estática, sin bucle de animación');
+  await motionQA.context.close();
   const adminQA=await pageFor({admin:true});
   for(const [label,width,height] of [['desktop',1440,1100],['mobile',390,844],['small-mobile',320,780]]){
     await adminQA.page.setViewportSize({width,height});await adminQA.page.goto(origin+'/admin',{waitUntil:'domcontentloaded',timeout:90000});

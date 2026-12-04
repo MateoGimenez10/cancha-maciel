@@ -2,7 +2,7 @@
 name: Cancha Maciel
 description: Identidad deportiva para reservas y operación de una cancha de fútbol 5.
 colors:
-  primary: "#CEFF00"
+  primary: "#4F9D45"
   ink: "#181818"
   surface: "#FFFFFF"
   background: "#F4F5F0"
@@ -13,9 +13,9 @@ colors:
 typography:
   display:
     fontFamily: "Barlow Condensed, sans-serif"
-    fontSize: "clamp(3.7rem, 6.4vw, 5.8rem)"
+    fontSize: "clamp(4.5rem, 7vw, 6rem)"
     fontWeight: 700
-    lineHeight: 0.93
+    lineHeight: 1
     letterSpacing: "-0.025em"
   body:
     fontFamily: "DM Sans, sans-serif"
@@ -55,11 +55,11 @@ components:
 
 ## Overview
 
-Identidad deportiva moderna, definida por el pedido: verde voltio, negro suave y blanco. La agenda y el flujo de reserva priorizan lectura rápida, controles táctiles y estados explícitos. La documentación se consolidó directamente desde el código y las capturas de escritorio y celular.
+Identidad deportiva moderna: verde césped, negro suave y blanco. El verde reemplaza al voltio por pedido del usuario. La agenda y el flujo de reserva priorizan lectura rápida, controles táctiles y estados explícitos. La documentación se consolidó desde el código y las capturas de escritorio y celular.
 
 ## Colors
 
-El verde voltio identifica la marca, cabeceras, navegación y acciones principales. El negro estructura títulos y acciones. Las superficies blancas agrupan formularios y agenda sobre un fondo neutro.
+El verde césped identifica la marca, cabeceras, navegación y acciones principales. El negro estructura títulos y acciones; su contraste sobre el verde es 5,28:1. Las superficies blancas agrupan formularios y agenda sobre un fondo neutro.
 
 La seña pagada usa verde oscuro, fondo verde pálido e icono de verificación; no usa el verde decorativo de marca como único indicador. El amarillo identifica espera de seña y el gris identifica bloqueos y turnos finalizados.
 
@@ -71,15 +71,19 @@ Barlow Condensed aporta títulos compactos y deportivos. DM Sans se usa para for
 
 Agenda en una columna de nueve filas. Navegación lateral en escritorio y navegación superior en tablet/celular. Reserva pública en dos columnas, reducidas a una a 700px. El resumen de reserva se mantiene visible en escritorio.
 
+La cabecera pública contiene el título «Futbol 5», los horarios y una pelota 3D. En celular conserva dos columnas para el título y la pelota, con ancho acotado para evitar desbordes. Se retiraron los textos promocionales indicados por el usuario y el párrafo del pie.
+
 Ancho público máximo 1248px. Puntos de adaptación observados: 1200, 950, 700 y 370px. La versión de 320px organiza los controles de fecha en una grilla con columna central flexible y los iconos de navegación encima de su texto.
 
 ## Elevation & Depth
 
 Las superficies se distinguen con tono y bordes finos. Solo los diálogos usan sombra amplia y fondo oscurecido. Las transiciones duran 160–180ms y se desactivan con movimiento reducido.
 
+La pelota usa iluminación y costuras procedurales sobre una esfera WebGL de 32 paneles, sin imágenes ni dependencias nuevas. El giro es suave, la flotación dura 6 segundos y el render está limitado a 30 cuadros por segundo. Se pausa fuera de pantalla y con la pestaña oculta. Con movimiento reducido se muestra estática; si WebGL no está disponible, hay una alternativa estática.
+
 ## Shapes
 
-Controles rectangulares con esquinas suaves; contenedores más amplios y diálogos con radio mayor. La geometría de cancha aparece en el identificador y las superficies de marca.
+Controles rectangulares con esquinas suaves; contenedores más amplios y diálogos con radio mayor. La geometría de cancha se conserva en el identificador; la imagen principal de la portada es la pelota 3D.
 
 ## Components
 
@@ -89,7 +93,7 @@ La selección de horario completa el resumen. Las actualizaciones periódicas co
 
 ## Do's and Don'ts
 
-- Usar texto oscuro sobre verde voltio.
+- Usar texto oscuro sobre verde césped, incluido el horario seleccionado.
 - Mantener etiquetas textuales de estado y precios separados en total, seña y saldo.
 - Respetar navegación por teclado y movimiento reducido.
 - No usar únicamente el color para transmitir disponibilidad o pago.

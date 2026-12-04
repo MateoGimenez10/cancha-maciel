@@ -17,7 +17,7 @@ Reservar una única cancha de fútbol 5 con disponibilidad compartida y sin supe
 Todos los días de 15 a 00 h, turnos de una hora, último inicio a las 23. Zona America/Argentina/Buenos_Aires. Precio inicial ARS 20.000, seña 5.000. Retención de 30 minutos o hasta inicio. Devolución voluntaria con al menos 60 minutos. Cierre por lluvia conserva reservas y pagos.
 
 ## Brand Commitments
-Español de Argentina, identidad deportiva moderna, verde voltio #CEFF00 (aproximadamente 60%), negro suave #181818 (30%), blanco (10%). Texto oscuro sobre verde. Panel administrativo prioritario.
+Español de Argentina e identidad deportiva moderna. Por actualización explícita del usuario, el color principal es verde césped #4F9D45, acompañado por negro suave #181818 y blanco. Texto oscuro sobre verde. La portada dice «Futbol 5», con una pelota 3D animada y sin las frases promocionales retiradas. Panel administrativo prioritario.
 
 ## Accessibility & Inclusion
 Diseño primero para celulares; teclado, etiquetas textuales de estado, contraste, movimiento reducido y objetivos táctiles amplios.

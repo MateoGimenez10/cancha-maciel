@@ -20,7 +20,7 @@ La suite usa PostgreSQL en memoria con una conexión encolada. Las solicitudes s
 
 ## Navegador
 
-**10 verificaciones aprobadas**, sin errores de JavaScript. Edge sin ventana, con solicitudes externas bloqueadas y fixtures interceptados solamente dentro de scripts/browser-qa.mjs. Estos fixtures no forman parte del modo de funcionamiento de la aplicación.
+**13 verificaciones aprobadas**, sin errores de JavaScript. Edge sin ventana, con solicitudes externas bloqueadas y fixtures interceptados solamente dentro de scripts/browser-qa.mjs. Estos fixtures no forman parte del modo de funcionamiento de la aplicación.
 
 - Reserva pública y agenda administrativa en 1440, 390 y 320px, sin desplazamiento horizontal.
 - Turnos iniciados y bloqueados deshabilitados.
@@ -29,6 +29,9 @@ La suite usa PostgreSQL en memoria con una conexión encolada. Las solicitudes s
 - Diálogos simultáneos con identificadores accesibles diferentes y foco protegido.
 - Confirmación de lluvia con fecha afectada.
 - Inicio de sesión en celular.
+- Verde césped, título «Futbol 5» y eliminación de las frases solicitadas de la portada y del pie.
+- Pelota 3D real con WebGL: rotación visible, pausa fuera de pantalla y alternativa estática con movimiento reducido.
+- Contraste de al menos 4,5:1 en las etiquetas del turno seleccionado sobre el verde.
 
 Se detectó y corrigió un desbordamiento de los controles de fecha/navegación a 320px. La revisión y documentación visual se realizaron directamente en esta sesión.
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { CalendarDays, Check, CheckCircle2, Clock3, CreditCard, LockKeyhole, ShieldCheck, Users, X } from 'lucide-react';
+import { CalendarDays, Check, CheckCircle2, Clock3, CreditCard, LockKeyhole, ShieldCheck, X } from 'lucide-react';
+import { Football } from './football';
 import { Brand, DatePicker, Message, PriceSummary, SlotHeading, Spinner } from './components';
 import { api, createSecret, lastReservation, privateLink, rememberReservation } from './lib/client';
 import { DEFAULT_SETTINGS, endLabel, formatDay, HOURS, hourLabel, isElapsed, localDay, POLICY, shiftDay } from './lib/domain';
@@ -49,7 +50,7 @@ export function PublicBooking() {
     <a href="#reservar" className="skip-link">Ir a los horarios</a>
     <div className="public-top">
       <header className="public-nav"><Brand/><nav aria-label="Principal"><a href="#reservar" className="nav-current">Reservar turno</a><a href="/admin" className="admin-entry"><LockKeyhole size={16}/> Administración</a></nav></header>
-      <section className="public-hero"><div><h1>EL PARTIDO<br/>EMPIEZA <span>ACÁ.</span></h1><p>Juntá a tu equipo. Elegí tu hora.<br/>Nos vemos en la cancha.</p><div className="hero-facts"><span><Users size={19}/> Fútbol 5</span><span><Clock3 size={19}/> Todos los días · 15 a 00 h</span></div></div><div className="hero-pitch" aria-hidden="true"><div className="pitch-outline"><div className="pitch-midline"/><div className="pitch-circle"/><div className="pitch-box top"/><div className="pitch-box bottom"/><div className="pitch-ball"/></div><div className="pitch-tag">60 MINUTOS.<br/>TODO EL FÚTBOL.</div></div></section>
+      <section className="public-hero"><div><h1>Futbol 5</h1><div className="hero-facts"><span><Clock3 size={19}/> Todos los días · 15 a 00 h</span></div></div><Football/></section>
     </div>
     <main className="booking-layout" id="reservar">
       <section className="availability-panel" aria-labelledby="availability-title">
@@ -94,7 +95,7 @@ export function PublicBooking() {
       </aside>
     </main>
     {savedToken&&<div className="return-reservation"><Check size={18}/><span>¿Ya tenés una reserva?</span><a href={'/reserva#'+savedToken}>Consultar mi última reserva</a></div>}
-    <footer className="public-footer"><Brand compact/><p>Fútbol 5. Todos los días.<br/>Horarios de Argentina · Importes en ARS.</p><a href="/admin">Acceso para el canchero</a></footer>
+    <footer className="public-footer"><Brand compact/><a href="/admin">Acceso para el canchero</a></footer>
   </div>;
 }
 
