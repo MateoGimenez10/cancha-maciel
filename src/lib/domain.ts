@@ -2,7 +2,10 @@ export const TIMEZONE = 'America/Argentina/Buenos_Aires';
 export const HOURS = [15,16,17,18,19,20,21,22,23];
 export const PAYMENT_WINDOW_MINUTES = 15;
 export const POLICY = 'La seña se devuelve si cancelás con al menos 1 hora de anticipación al inicio del turno. Si falta menos de 1 hora, la cancelación será sin devolución de la seña';
-export const DEFAULT_SETTINGS = { name:'Cancha Maciel', timezone:TIMEZONE, total_cents:2000000, deposit_cents:500000 };
+export const DEFAULT_SETTINGS = { name:'Cancha YPF', timezone:TIMEZONE, total_cents:2000000, deposit_cents:500000, court_id:5 as const };
+export const COURTS = [{id:5 as const,name:'Fútbol 5',enabled:true},{id:7 as const,name:'Fútbol 7',enabled:true}];
+export const courtName = (id:5|7 = 5) => id===7?'Fútbol 7':'Fútbol 5';
+export const defaultCourtSettings = (id:5|7) => ({...DEFAULT_SETTINGS,court_id:id,total_cents:id===7?2500000:2000000});
 export const money = (cents: number) => new Intl.NumberFormat('es-AR',{style:'currency',currency:'ARS',maximumFractionDigits:0}).format(cents/100);
 export const localDay = (now: Date|number = new Date()) => new Intl.DateTimeFormat('en-CA',{timeZone:TIMEZONE,year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
 export function shiftDay(day: string, count: number) {

@@ -1,5 +1,5 @@
 ---
-name: Cancha Maciel
+name: Cancha YPF
 description: Identidad deportiva para reservas y operación de una cancha de fútbol 5.
 colors:
   primary: "#4F9D45"
@@ -51,7 +51,7 @@ components:
     padding: "12px 20px"
 ---
 
-# Sistema visual de Cancha Maciel
+# Sistema visual de Cancha YPF
 
 ## Overview
 
@@ -88,6 +88,8 @@ La pelota usa iluminación y costuras procedurales sobre una esfera WebGL de 32 
 Controles rectangulares con esquinas suaves; contenedores más amplios y diálogos con radio mayor. La geometría de cancha se conserva en el identificador; la imagen principal de la portada es la pelota 3D.
 
 ## Components
+
+La selección Fútbol 5 / Fútbol 7 usa dos botones con estado aria-pressed, el verde existente y controles táctiles de 48px. Aparece sobre las fechas en la reserva pública y sobre la agenda en el panel. Cambiar de cancha limpia el horario elegido; el panel reinicia sus formularios y consultas para evitar mezclar acciones. La marca visible es Cancha YPF, conservando el símbolo geométrico de cancha existente, sin gráficos de la empresa YPF.
 
 Botones principales de al menos 48px, secundarios pequeños de 44px. Campos con etiqueta visible, altura de 48px y foco de alto contraste. Estados con texto e iconos. Los diálogos nativos conservan foco y tienen identificadores accesibles únicos, incluso cuando se abre la confirmación desde un detalle.
 

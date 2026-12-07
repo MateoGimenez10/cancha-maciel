@@ -11,8 +11,10 @@ z.config(z.locales.es());
 const day=z.iso.date();
 const id=z.uuid();
 const token=z.string().regex(/^[a-f0-9]{64}$/);
+const courtId=z.union([z.literal(5),z.literal(7)]).default(5);
+const queryCourt=(url:URL)=>courtId.parse(url.searchParams.has('court_id')?Number(url.searchParams.get('court_id')):undefined);
 const booking=z.object({
-  day,hour:z.number().int().min(15).max(23),full_name:z.string().trim().min(3).max(100),
+  court_id:courtId,day,hour:z.number().int().min(15).max(23),full_name:z.string().trim().min(3).max(100),
   phone:z.string().min(8).max(30).transform((v,ctx)=>{try{return normalizePhone(v);}catch{ctx.addIssue({code:'custom',message:'Ingresá un teléfono argentino con código de área.'});return z.NEVER;}}),
   request_id:id,token,accepted_policy:z.literal(true),quoted_total_cents:z.number().int().positive(),quoted_deposit_cents:z.number().int().positive(),
 });
@@ -59,7 +61,7 @@ async function dispatch(request:Request, context:Pick<Context,'ip'>) {
     if(path==='availability' && request.method==='GET') {
       const date=day.parse(url.searchParams.get('day'));
       await maintenance(false);
-      return json(await rpc('availability',{day:date}));
+      return json(await rpc('availability',{day:date,court_id:queryCourt(url)}));
     }
     if(path==='reservations' && request.method==='POST') {
       requirePayments(); // Nunca crear una retención pública si no se puede iniciar el pago.
@@ -92,7 +94,7 @@ async function dispatch(request:Request, context:Pick<Context,'ip'>) {
     if(path==='admin/identity' && request.method==='GET') return json(await rpc('admin_identity',{},actor));
     if(path==='admin/agenda' && request.method==='GET') {
       await maintenance(false);
-      return json(await rpc('admin_agenda',{day:day.parse(url.searchParams.get('day'))},actor));
+      return json(await rpc('admin_agenda',{day:day.parse(url.searchParams.get('day')),court_id:queryCourt(url)},actor));
     }
     if(path==='admin/detail' && request.method==='GET')
       return json(await rpc('admin_detail',{id:id.parse(url.searchParams.get('id'))},actor));
@@ -114,11 +116,11 @@ async function dispatch(request:Request, context:Pick<Context,'ip'>) {
       return json(result);
     }
     if(path==='admin/blocks' && request.method==='POST') {
-      const input=z.object({day,hour:z.number().int().min(15).max(23).nullable(),active:z.boolean()}).parse(await body(request));
+      const input=z.object({court_id:courtId,day,hour:z.number().int().min(15).max(23).nullable(),active:z.boolean()}).parse(await body(request));
       return json(await rpc('admin_block',input,actor));
     }
     if(path==='admin/prices' && request.method==='POST') {
-      const input=z.object({total_cents:z.number().int().positive().max(100000000),deposit_cents:z.number().int().positive()})
+      const input=z.object({court_id:courtId,total_cents:z.number().int().positive().max(100000000),deposit_cents:z.number().int().positive()})
         .refine(x=>x.deposit_cents<=x.total_cents,{message:'La seña debe ser menor o igual al precio total.'}).parse(await body(request));
       return json(await rpc('admin_prices',input,actor));
     }

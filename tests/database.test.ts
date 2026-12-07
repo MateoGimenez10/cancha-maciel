@@ -8,8 +8,8 @@ let day:string;
 async function command<T=any>(action:string,p:Record<string,unknown>={},who:string|null=null):Promise<T> {
   const result=await db.query<{result:T}>('select public.cm_command($1,$2::jsonb,$3::uuid) as result',[action,JSON.stringify(p),who]);return result.rows[0].result;
 }
-function input(hour=15) {return {day,hour,full_name:'Jugador de prueba',phone:'+5493415551234',token_hash:createHash('sha256').update(randomUUID()).digest('hex'),request_id:randomUUID(),accepted_policy:true};}
-async function reserve(hour=15,manual=false,no_expiry=false) {return command(manual?'admin_reserve':'reserve',{...input(hour),no_expiry},manual?actor:null);}
+function input(hour=15,court_id=5) {return {court_id,day,hour,full_name:'Jugador de prueba',phone:'+5493415551234',token_hash:createHash('sha256').update(randomUUID()).digest('hex'),request_id:randomUUID(),accepted_policy:true};}
+async function reserve(hour=15,manual=false,no_expiry=false,court_id=5) {return command(manual?'admin_reserve':'reserve',{...input(hour,court_id),no_expiry},manual?actor:null);}
 async function event(r:any,status='approved',provider_id='123',time='2026-12-03T18:00:00Z') {
   return command('payment_event',{reservation_id:r.id,provider_id,status,amount_cents:500000,updated_at:time});
 }
@@ -24,10 +24,81 @@ beforeAll(async()=>{
   day=result.rows[0].day;
 },60000);
 beforeEach(async()=>{
-  await db.exec('truncate cm_settings,cm_admins,cm_blocks,cm_reservations,cm_payment_attempts,cm_checkouts,cm_charges,cm_refunds,cm_incidents,cm_audit,cm_rate_limits restart identity cascade; insert into cm_settings(id) values(true);');
+  await db.exec('truncate cm_settings,cm_admins,cm_blocks,cm_reservations,cm_payment_attempts,cm_checkouts,cm_charges,cm_refunds,cm_incidents,cm_audit,cm_rate_limits restart identity cascade; insert into cm_settings(id,court_id,total_cents,deposit_cents) values(true,5,2000000,500000),(true,7,2500000,500000); update cm_courts set enabled=true;');
   await db.query('insert into cm_admins(user_id) values($1)',[actor]);
 });
 afterAll(async()=>{await db?.close();});
+describe('dos canchas independientes',()=>{
+  it('reserva el mismo horario en ambas canchas con sus importes propios',async()=>{
+    const [a,b]=await Promise.all([reserve(19),reserve(19,false,false,7)]);
+    expect(a.court_id).toBe(5);expect(b.court_id).toBe(7);expect(b.court_name).toBe('Fútbol 7');
+    expect(a.total_cents).toBe(2000000);expect(b.total_cents).toBe(2500000);expect(b.deposit_cents).toBe(500000);
+    await expect(reserve(19,false,false,7)).rejects.toThrow('SLOT_TAKEN');
+  });
+  it('el bloqueo por lluvia, su reapertura y los bloqueos individuales se limitan a la cancha',async()=>{
+    await command('admin_block',{court_id:7,day,hour:18,active:true},actor);
+    await command('admin_block',{court_id:7,day,hour:null,active:true},actor);
+    expect((await command('availability',{court_id:5,day})).rain_closed).toBe(false);
+    expect((await command('availability',{court_id:7,day})).rain_closed).toBe(true);
+    await expect(reserve(19,false,false,7)).rejects.toThrow('SLOT_BLOCKED');
+    await reserve(19);
+    await command('admin_block',{court_id:7,day,hour:null,active:false},actor);
+    const slots=(await command('availability',{court_id:7,day})).slots;
+    expect(slots.find((s:any)=>s.hour===18).blocked).toBe(true);expect(slots.find((s:any)=>s.hour===19).blocked).toBe(false);
+  });
+  it('el bloqueo de un horario no altera el mismo horario de la otra cancha',async()=>{
+    await command('admin_block',{court_id:5,day,hour:19,active:true},actor);
+    await expect(reserve(19)).rejects.toThrow('SLOT_BLOCKED');await reserve(19,false,false,7);
+  });
+  it('las reservas manuales y su seña y saldo se registran en la cancha correcta',async()=>{
+    const a=await reserve(19,true,false,7),b=await reserve(19,true);
+    await command('admin_charge',{id:a.id,request_id:randomUUID(),kind:'deposit',method:'cash',amount_cents:500000},actor);
+    const paid=await command('admin_charge',{id:a.id,request_id:randomUUID(),kind:'balance',method:'cash',amount_cents:2000000},actor);
+    expect(paid.balance_cents).toBe(0);expect(paid.court_id).toBe(7);
+    const agenda=await command('admin_agenda',{court_id:5,day},actor);
+    expect(agenda.reservations).toHaveLength(1);expect(agenda.reservations[0].id).toBe(b.id);expect(agenda.reservations[0].paid_cents).toBe(0);
+  });
+  it('la agenda, historial e incidencias se filtran por cancha',async()=>{
+    const a=await reserve(19),b=await reserve(19,false,false,7);
+    await command('incident',{id:b.id,kind:'qa',reference:'qa',message:'Incidencia de prueba'});
+    const five=await command('admin_agenda',{court_id:5,day},actor),seven=await command('admin_agenda',{court_id:7,day},actor);
+    expect(five.reservations.map((r:any)=>r.id)).toEqual([a.id]);expect(five.incidents).toHaveLength(0);
+    expect(seven.reservations.map((r:any)=>r.id)).toEqual([b.id]);expect(seven.incidents[0].court_id).toBe(7);
+  });
+  it('los precios cambian solo para nuevas reservas de la cancha elegida',async()=>{
+    const old=await reserve(19,false,false,7);
+    await command('admin_prices',{court_id:7,total_cents:2700000,deposit_cents:600000},actor);
+    const next=await reserve(20,false,false,7),five=await reserve(20);
+    expect(next.total_cents).toBe(2700000);expect(five.total_cents).toBe(2000000);
+    expect((await command('read',{token_hash:(await db.query<any>('select token_hash from cm_reservations where id=$1',[old.id])).rows[0].token_hash})).reservation.total_cents).toBe(2500000);
+    await expect(command('reserve',{...input(21,7),quoted_total_cents:2500000,quoted_deposit_cents:500000})).rejects.toThrow('PRICE_CHANGED');
+  });
+  it('una solicitud antigua sin cancha sigue reservando Fútbol 5 y el enlace no depende del selector',async()=>{
+    const {court_id,...legacy}=input();const r=await command('reserve',legacy);
+    const read=await command('read',{token_hash:legacy.token_hash,court_id:7});expect(read.reservation.id).toBe(r.id);expect(read.reservation.court_id).toBe(5);
+  });
+  it('una clave de idempotencia no puede trasladar una reserva a la otra cancha',async()=>{
+    const p=input();await command('reserve',p);await expect(command('reserve',{...p,court_id:7})).rejects.toThrow('IDEMPOTENCY_CONFLICT');
+  });
+  it('un pago tardío considera ocupación de su cancha y no la de la otra',async()=>{
+    const seven=await reserve(19,false,false,7);await age(seven);
+    await db.query("update cm_reservations set status='expired' where id=$1",[seven.id]);await reserve(19);
+    await event(seven);const r=await command('admin_detail',{id:seven.id},actor);
+    expect(r.reservation.status).toBe('confirmed');expect(r.reservation.balance_cents).toBe(2000000);
+  });
+  it('cancelar o vencer una reserva no afecta la reserva paralela',async()=>{
+    const a=await reserve(19),b=await reserve(19,false,false,7);await event(a);
+    const quote=await command('admin_cancel_quote',{id:a.id},actor);
+    await command('admin_cancel',{id:a.id,expected_eligible:quote.eligible,expected_refund_cents:quote.refund_cents},actor);
+    expect((await command('admin_detail',{id:b.id},actor)).reservation.status).toBe('pending');
+    await age(b);await db.query("update cm_reservations set reconciled_at=clock_timestamp(),reconciliation_ok=true where id=$1",[b.id]);await command('expire');
+    expect((await command('admin_detail',{id:a.id},actor)).reservation.status).toBe('cancelled');
+  });
+  it('una cancha deshabilitada y una cancha inexistente no aceptan reservas',async()=>{
+    await db.exec('update cm_courts set enabled=false where id=7');
+    await expect(reserve(19,true,false,7)).rejects.toThrow('COURT_DISABLED');await expect(reserve(19,false,false,9)).rejects.toThrow('COURT_NOT_FOUND');
+  });
+});
 describe('reservas transaccionales sobre PostgreSQL',()=>{
   it('crea retención con importes inmutables y fecha de vencimiento',async()=>{
     const r=await reserve();expect(r.total_cents).toBe(2000000);expect(r.deposit_cents).toBe(500000);expect(r.balance_cents).toBe(2000000);

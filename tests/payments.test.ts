@@ -8,6 +8,15 @@ const reservation={id:'5a95f47f-7e68-44d7-9a17-374ce8718562',deposit_cents:50000
 const environment={url:'https://testingref.supabase.co',serviceKey:'test',appUrl:'https://cancha.example',mpToken:'test',webhookSecret:'secret',collectorId:'123',rateSecret:'x'.repeat(32),environment:'testing',production:false};
 const raw={id:123456,status:'approved',transaction_amount:5000,currency_id:'ARS',external_reference:reservation.id,collector_id:123,live_mode:false,date_last_updated:'2026-12-04T18:20:00Z',metadata:{reservation_id:reservation.id,environment:'testing'}};
 describe('Mercado Pago: verificación independiente del navegador',()=>{
+  it('los nuevos pagos usan Cancha YPF y la cancha correcta sin recalcular importes',()=>{
+    const body=preferenceBody({...reservation,court_id:7,total_cents:2500000},'a'.repeat(64),environment);
+    expect(body.items[0].title).toContain('Cancha YPF · Fútbol 7');expect(body.items[0].unit_price).toBe(5000);
+    expect(body.metadata.court_id).toBe(7);expect(body.statement_descriptor).toBe('CANCHA YPF');
+  });
+  it('rechaza metadatos de otra cancha y sigue aceptando pagos históricos sin ese campo',()=>{
+    expect(()=>verifyPayment({...raw,metadata:{...raw.metadata,court_id:5}},{...reservation,court_id:7},environment)).toThrow();
+    expect(verifyPayment(raw,{...reservation,court_id:5},environment).status).toBe('approved');
+  });
   it('acepta un pago solo con importe, moneda, reserva, cuenta y ambiente coincidentes',()=>expect(verifyPayment(raw,reservation,environment).status).toBe('approved'));
   it.each([{transaction_amount:1},{currency_id:'USD'},{collector_id:999},{external_reference:'otra'},{live_mode:true},{metadata:{reservation_id:'otra',environment:'testing'}},{metadata:{reservation_id:reservation.id,environment:'production'}}])('rechaza datos que no coinciden: %j',overrides=>expect(()=>verifyPayment({...raw,...overrides},reservation,environment)).toThrow());
   it('configura el vencimiento original del checkout y no recalcula el plazo',()=>{const body=preferenceBody(reservation,'a'.repeat(64),environment);expect(body.expiration_date_to).toBe(reservation.expires_at);expect(body.items[0].unit_price).toBe(5000);expect(body.external_reference).toBe(reservation.id);expect(body.payment_methods.excluded_payment_types).toContainEqual({id:'ticket'});});

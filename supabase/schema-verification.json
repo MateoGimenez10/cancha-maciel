@@ -2,11 +2,11 @@
   "functions": [
     {
       "name": "cm_booking_json",
-      "source_md5": "bcba41f1e9733f181537f6fa66e92ac8"
+      "source_md5": "c334db47862680c4036245c38f11d9a0"
     },
     {
       "name": "cm_command",
-      "source_md5": "a493e47f80e1e2115f43a941fc7605bf"
+      "source_md5": "1042a281574d50b53dabfb1984bcbb81"
     },
     {
       "name": "cm_payment_deadline",
@@ -17,7 +17,7 @@
       "source_md5": "bb1162f32b097faa7c6321cdd5008df2"
     }
   ],
-  "auth_users": 0,
+  "auth_users": 1,
   "migrations": [
     {
       "name": "initial_schema",
@@ -58,11 +58,16 @@
       "name": "payment_window_fifteen_minutes",
       "version": "20261204010139",
       "source_md5": "4d5248fc237ef20afd0d54543f87409f"
+    },
+    {
+      "name": "two_courts_and_brand",
+      "version": "20261207120720",
+      "source_md5": "32910bb860d9f27aad5893c14c1b54ed"
     }
   ],
   "project_ref": "psqmhgrmzqxmlycbbaxm",
-  "verified_at": "2026-12-04 01:08:18 UTC",
+  "verified_at": "2026-12-07 12:11:01 UTC",
   "reservations": 0,
-  "rls_table_count": 11,
+  "rls_table_count": 12,
   "public_function_grants": 0
 }

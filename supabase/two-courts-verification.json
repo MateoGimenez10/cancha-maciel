@@ -1,0 +1,99 @@
+{
+  "project_ref": "psqmhgrmzqxmlycbbaxm",
+  "migration_version": "20261207120720",
+  "before": {
+    "counts": {
+      "admins": 1,
+      "blocks": 0,
+      "charges": 0,
+      "refunds": 0,
+      "reservations": 0
+    },
+    "settings": [
+      {
+        "id": true,
+        "name": "Cancha Maciel",
+        "timezone": "America/Argentina/Buenos_Aires",
+        "updated_at": "2026-12-03T19:56:30.635769+00:00",
+        "total_cents": 2000000,
+        "deposit_cents": 500000
+      }
+    ],
+    "functions": [
+      {
+        "hash": "bcba41f1e9733f181537f6fa66e92ac8",
+        "name": "cm_booking_json"
+      },
+      {
+        "hash": "a493e47f80e1e2115f43a941fc7605bf",
+        "name": "cm_command"
+      },
+      {
+        "hash": "24e69479da0a1d0d9e23e3cf5ea5ff7c",
+        "name": "cm_payment_deadline"
+      },
+      {
+        "hash": "bb1162f32b097faa7c6321cdd5008df2",
+        "name": "cm_refund_eligible"
+      }
+    ],
+    "preserved": {
+      "audit": "d41d8cd98f00b204e9800998ecf8427e",
+      "blocks": "d41d8cd98f00b204e9800998ecf8427e",
+      "charges": "d41d8cd98f00b204e9800998ecf8427e",
+      "refunds": "d41d8cd98f00b204e9800998ecf8427e",
+      "reservations": "d41d8cd98f00b204e9800998ecf8427e"
+    }
+  },
+  "after": {
+    "counts": {
+      "admins": 1,
+      "blocks": 0,
+      "charges": 0,
+      "refunds": 0,
+      "reservations": 0
+    },
+    "courts": [
+      {
+        "id": 5,
+        "name": "Fútbol 5",
+        "enabled": true
+      },
+      {
+        "id": 7,
+        "name": "Fútbol 7",
+        "enabled": true
+      }
+    ],
+    "settings": [
+      {
+        "id": true,
+        "name": "Cancha YPF",
+        "court_id": 5,
+        "timezone": "America/Argentina/Buenos_Aires",
+        "updated_at": "2026-12-03T19:56:30.635769+00:00",
+        "total_cents": 2000000,
+        "deposit_cents": 500000
+      },
+      {
+        "id": true,
+        "name": "Cancha YPF",
+        "court_id": 7,
+        "timezone": "America/Argentina/Buenos_Aires",
+        "updated_at": "2026-12-07T12:07:20.423504+00:00",
+        "total_cents": 2500000,
+        "deposit_cents": 500000
+      }
+    ],
+    "preserved": {
+      "audit": "d41d8cd98f00b204e9800998ecf8427e",
+      "blocks": "d41d8cd98f00b204e9800998ecf8427e",
+      "charges": "d41d8cd98f00b204e9800998ecf8427e",
+      "refunds": "d41d8cd98f00b204e9800998ecf8427e",
+      "reservations": "d41d8cd98f00b204e9800998ecf8427e"
+    }
+  },
+  "historical_data_unchanged": true,
+  "football_five_prices_unchanged": true,
+  "verified_at": "2026-12-07 12:11:01 UTC"
+}

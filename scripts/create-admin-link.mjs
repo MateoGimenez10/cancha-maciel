@@ -12,7 +12,7 @@ const base=(process.env.APP_URL||'http://localhost:8888').replace(/\/$/,'');
 const token=createHmac('sha256',key).update('cancha-maciel:administrative-entry:v1').digest('hex');
 const output=resolve(values.output||'ACCESO-ADMINISTRADOR.txt');
 writeFileSync(output,[
-  'Acceso privado del canchero · Cancha Maciel',
+  'Acceso privado del canchero · Cancha YPF',
   '',
   base+'/canchero/'+token,
   '',

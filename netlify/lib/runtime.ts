@@ -44,6 +44,8 @@ export function database() {
   return createClient(c.url,c.serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
 }
 const errors:Record<string,[number,string]>={
+  COURT_NOT_FOUND:[404,'No encontramos esta cancha. Elegí Fútbol 5 o Fútbol 7.'],
+  COURT_DISABLED:[409,'Esta cancha está pendiente de configuración y todavía no admite reservas.'],
   FORBIDDEN:[403,'Tu cuenta no tiene permiso de administrador.'],
   NOT_FOUND:[404,'No encontramos la reserva. Revisá el enlace privado.'],
   SLOT_TAKEN:[409,'Otra persona acaba de reservar este turno. Elegí otro horario.'],

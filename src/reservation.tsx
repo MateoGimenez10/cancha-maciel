@@ -33,7 +33,7 @@ export function Cancellation({reservation,token,session,onDone}:{reservation:Res
   }
   return <>{error&&!quote&&<Message>{error}</Message>}<button className="button danger-quiet" onClick={()=>void open()} disabled={busy}>{busy?'Calculando…':'Cancelar reserva'}</button>
     {quote&&<Modal title="Cancelar reserva" onClose={()=>!busy&&setQuote(null)}>
-      <SlotHeading day={reservation.day} hour={reservation.hour}/>
+      <SlotHeading day={reservation.day} hour={reservation.hour} courtId={reservation.court_id}/>
       {notice&&<Message>{notice}</Message>}
       <p>{quote.refund_cents>0?<>Corresponde devolver <strong>{money(quote.refund_cents)}</strong> de seña. La acreditación depende del medio de pago y puede demorar.</>:reservation.deposit_paid_cents>0?<><strong>Esta cancelación será sin devolución de la seña.</strong> Falta menos de una hora para el inicio del turno.</>:'La reserva no tiene seña recibida. No se generará una devolución.'}</p>
       {quote.has_other_charges&&<Message>Hay otros cobros además de la seña. Su gestión queda a cargo del administrador.</Message>}
@@ -61,7 +61,7 @@ export function ReservationPage() {
     <div className="section-heading"><div><h1>TU RESERVA</h1><p>Todo listo para seguir el estado de tu partido.</p></div><ShieldCheck size={32}/></div>
     {loading&&<Spinner label="Consultando tu reserva…"/>}
     {error&&<Message>{error} <button className="text-button" onClick={()=>void refresh()}>Reintentar</button></Message>}
-    {r&&<><div className="reservation-ticket"><div className="ticket-top"><span>{r.code}</span><Status reservation={r}/></div><SlotHeading day={r.day} hour={r.hour}/><p className="ticket-name">{r.full_name} · {r.phone}</p>
+    {r&&<><div className="reservation-ticket"><div className="ticket-top"><span>{r.code}</span><Status reservation={r}/></div><SlotHeading day={r.day} hour={r.hour} courtId={r.court_id}/><p className="ticket-name">{r.full_name} · {r.phone}</p>
       <div className={'payment-banner '+(r.payment_status==='approved'?'verified':'')} role="status">{r.payment_status==='approved'?<CheckCircle2 size={24}/>:<Clock3 size={24}/>}<div><strong>{paymentLabels[r.payment_status]}</strong><p>{r.status==='needs_attention'?'El pago se recibió, pero el turno requiere gestión del administrador.':r.payment_status==='approved'?'La seña fue recibida. Consultá abajo el saldo pendiente.':r.payment_status==='processing'?'Estamos conciliando el estado con Mercado Pago. No vuelvas a pagar.':r.payment_status==='rejected'?'Podés reintentar dentro del plazo original.':'Pagá la seña para confirmar el turno.'}</p></div></div>
       {r.affected_by_rain&&<Message>Cancha cerrada por lluvia para esta fecha. Tu reserva y sus pagos se conservan para la gestión del administrador.</Message>}
       {r.status==='expired'&&<Message>El plazo de esta reserva terminó. Revisá los horarios para elegir un nuevo turno.</Message>}

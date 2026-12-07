@@ -2,6 +2,7 @@ import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import { AppError, config, database, requirePayments, rpc } from './runtime';
 import type { Reservation } from '../../src/lib/types';
+import { courtName, hourLabel } from '../../src/lib/domain';
 
 const PaymentSchema=z.object({
   id:z.union([z.number(),z.string()]), status:z.string(), transaction_amount:z.number(),
@@ -30,12 +31,13 @@ export async function mp<T=any>(path:string,options:RequestInit={},key?:string):
   if(!response.ok) throw new AppError(502,'Mercado Pago no respondió correctamente. Reintentaremos la verificación.','PAYMENT_PROVIDER_UNAVAILABLE');
   return response.json() as Promise<T>;
 }
-export function verifyPayment(raw:unknown,reservation:Pick<Reservation,'id'|'deposit_cents'>,c=config()) {
+export function verifyPayment(raw:unknown,reservation:Pick<Reservation,'id'|'deposit_cents'|'court_id'>,c=config()) {
   const payment=PaymentSchema.parse(raw);
   if(payment.currency_id!=='ARS' || Math.round(payment.transaction_amount*100)!==reservation.deposit_cents ||
     payment.transaction_amount!==reservation.deposit_cents/100 ||
     payment.external_reference!==reservation.id || payment.metadata.reservation_id!==reservation.id ||
     String(payment.collector_id)!==c.collectorId || payment.metadata.environment!==c.environment ||
+    (payment.metadata.court_id!==undefined && Number(payment.metadata.court_id)!==(reservation.court_id??5)) ||
     payment.live_mode!==c.production || !Number.isFinite(Date.parse(payment.date_last_updated))) {
     throw new AppError(422,'El pago necesita una revisión del administrador.','PAYMENT_MISMATCH');
   }
@@ -46,7 +48,7 @@ export async function reconcilePayment(id:string) {
   const raw=await mp('/v1/payments/'+id);
   const parsed=PaymentSchema.safeParse(raw);
   if(!parsed.success || !z.uuid().safeParse(parsed.data.external_reference).success) throw new AppError(422,'El pago no corresponde a una reserva válida.','PAYMENT_MISMATCH');
-  const lookup=await database().from('cm_reservations').select('id,deposit_cents').eq('id',parsed.data.external_reference).maybeSingle();
+  const lookup=await database().from('cm_reservations').select('id,deposit_cents,court_id').eq('id',parsed.data.external_reference).maybeSingle();
   if(lookup.error || !lookup.data) throw new AppError(404,'No encontramos la reserva asociada.','NOT_FOUND');
   const db={reservation:lookup.data};
   let payment:ProviderPayment;
@@ -63,13 +65,13 @@ export async function reconcilePayment(id:string) {
 export function preferenceBody(r:Reservation,token:string,c=config()) {
   const url=c.appUrl+'/reserva#'+token;
   return {
-    items:[{id:r.id,title:'Seña · Cancha Maciel · '+r.day+' '+r.hour+':00',quantity:1,currency_id:'ARS',unit_price:r.deposit_cents/100}],
-    external_reference:r.id,metadata:{reservation_id:r.id,environment:c.environment},
+    items:[{id:r.id,title:'Seña · Cancha YPF · '+courtName(r.court_id)+' · '+r.day+' '+hourLabel(r.hour),quantity:1,currency_id:'ARS',unit_price:r.deposit_cents/100}],
+    external_reference:r.id,metadata:{reservation_id:r.id,court_id:r.court_id??5,environment:c.environment},
     notification_url:c.appUrl+'/api/webhook',
     back_urls:{success:url,pending:url,failure:url},auto_return:'approved',
     expires:true,expiration_date_from:r.created_at,expiration_date_to:r.expires_at,
     payment_methods:{excluded_payment_types:[{id:'ticket'},{id:'atm'},{id:'bank_transfer'}],installments:1},
-    statement_descriptor:'CANCHA MACIEL',
+    statement_descriptor:'CANCHA YPF',
   };
 }
 export async function checkout(token:string,tokenHash:string) {

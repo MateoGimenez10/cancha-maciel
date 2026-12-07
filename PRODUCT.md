@@ -1,4 +1,4 @@
-# Cancha Maciel
+# Cancha YPF
 <!-- impeccable:product-schema 1 -->
 
 ## Platform
@@ -11,10 +11,10 @@ React + TypeScript + Vite, Supabase PostgreSQL/Auth, Netlify Functions, Mercado 
 El canchero administra agenda, cobros y cierres desde el celular. Los jugadores reservan sin cuenta y conservan un enlace privado.
 
 ## Product Purpose
-Reservar una única cancha de fútbol 5 con disponibilidad compartida y sin superposición de turnos.
+Reservar dos canchas independientes, Fútbol 5 y Fútbol 7, sin superposición de turnos dentro de cada cancha. Un horario puede estar ocupado en ambas por equipos diferentes.
 
 ## Capabilities and Constraints
-Todos los días de 15 a 00 h, turnos de una hora, último inicio a las 23. Zona America/Argentina/Buenos_Aires. Precio inicial ARS 20.000, seña 5.000. Retención de 15 minutos o hasta inicio para reservas nuevas. Devolución voluntaria con al menos 60 minutos. Cierre por lluvia conserva reservas y pagos.
+Ambas canchas: todos los días de 15 a 00 h, turnos de una hora, último inicio a las 23. Zona America/Argentina/Buenos_Aires. Fútbol 5 conserva ARS 20.000 y seña 5.000; Fútbol 7, confirmado por el usuario, ARS 25.000 y seña 5.000. Retención de 15 minutos o hasta inicio para reservas nuevas. Devolución voluntaria con al menos 60 minutos. Los precios, agendas, bloqueos, historial e incidencias se consultan por cancha. Cierre por lluvia conserva reservas y pagos y afecta solo a la cancha elegida.
 
 El panel no se enlaza desde la vista de los jugadores. /admin devuelve HTTP 404. El canchero abre un enlace privado validado por el servidor e inicia sesión con una cuenta autorizada; la interfaz completa se muestra después de verificar su rol.
 

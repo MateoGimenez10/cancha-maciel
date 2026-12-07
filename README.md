@@ -1,14 +1,18 @@
-# Cancha Maciel
+# Cancha YPF
 
-Aplicación de reservas de una cancha de fútbol 5. React + TypeScript + Vite, Supabase PostgreSQL/Auth, Netlify Functions y Mercado Pago Checkout Pro. Interfaz en español de Argentina, con agenda administrativa y reservas públicas.
+Aplicación de reservas de Fútbol 5 y Fútbol 7, con agendas y precios independientes. React + TypeScript + Vite, Supabase PostgreSQL/Auth, Netlify Functions y Mercado Pago Checkout Pro. Interfaz en español de Argentina, con agenda administrativa y reservas públicas.
 
 ## Estado de la entrega
 
+Actualización del 7 de diciembre de 2026: Cancha YPF tiene un selector de Fútbol 5/Fútbol 7 en la página pública y en el panel. La migración asigna todo lo anterior a Fútbol 5, sin cambiar sus importes ni enlaces. Fútbol 7 quedó configurada con el mismo horario y duración, precio ARS 25.000 y seña 5.000, por confirmación del usuario. Las reservas públicas siguen requiriendo Mercado Pago habilitado; no se activaron pagos ficticios.
+
+Para el dominio solicitado canchaypf.netlify.app, seguí [docs/DOMINIO-CANCHA-YPF.md](docs/DOMINIO-CANCHA-YPF.md). No se renombró ni se creó otro sitio. El dominio actual y las credenciales existentes permanecen configurados.
+
 - Implementadas ambas áreas, operaciones de servidor, cobros manuales, cancelaciones, devoluciones, cierres por lluvia y conciliación programada.
-- Ocho migraciones aplicadas mediante el MCP autorizado al proyecto con referencia **psqmhgrmzqxmlycbbaxm**. SQL guardado en supabase/migrations.
-- Se verificaron textos de migraciones, cuerpos de funciones, RLS en las once tablas y ausencia de permisos públicos sobre las funciones privadas. La evidencia está en supabase/schema-verification.json.
+- Nueve migraciones aplicadas mediante el MCP autorizado al proyecto con referencia **psqmhgrmzqxmlycbbaxm**. SQL guardado en supabase/migrations.
+- Se verificaron textos de migraciones, cuerpos de funciones, RLS en las doce tablas y ausencia de permisos públicos sobre las funciones privadas. La evidencia está en supabase/schema-verification.json.
 - No se crearon reservas, usuarios ni pagos reales para probar.
-- **La operación real requiere completar las credenciales de servidor y Mercado Pago y crear el primer administrador.** No hay modo de demostración en la aplicación.
+- **La base y la cuenta administradora están conectadas. Para habilitar las reservas públicas falta completar y probar Mercado Pago.** No hay modo de demostración en la aplicación.
 - Repositorio indicado por el usuario: https://github.com/MateoGimenez10/cancha-maciel. No se usó el repositorio de otro proyecto.
 
 El archivo index.php inicial estaba vacío y se conservó. La aplicación se inicia desde index.html y src/main.tsx; no necesita PHP.
@@ -167,7 +171,7 @@ Documentación de [Scheduled Functions](https://docs.netlify.com/build/functions
 9. En Functions comprobá que reconcile tenga la etiqueta Scheduled y próxima ejecución.
 10. Ejecutá las pruebas de integración externas con cuentas de prueba antes de habilitar cobros reales.
 
-El usuario publicó el sitio en https://canchapelado.netlify.app. La página y las funciones responden. Todavía faltan las variables de conexión. Seguí [la guía para activar Netlify](docs/ACTIVAR-NETLIFY.md); en esta computadora está preparado el archivo privado .env.netlify para importar, con la clave de servidor pendiente de completar.
+El usuario publicó el sitio en https://canchapelado.netlify.app. La página y las funciones responden. La base y el acceso administrativo están conectados; Mercado Pago sigue pendiente. Seguí [la guía para activar Netlify](docs/ACTIVAR-NETLIFY.md); en esta computadora está preparado el archivo privado .env.netlify para importar, con la clave de servidor pendiente de completar.
 
 ## Pruebas y estructura
 

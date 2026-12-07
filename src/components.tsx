@@ -1,9 +1,12 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { AlertCircle, Check, CheckCircle2, Clock3, Copy, LockKeyhole, X } from 'lucide-react';
-import { endLabel, formatDay, hourLabel, money, shiftDay } from './lib/domain';
-import type { Reservation, Settings } from './lib/types';
+import { COURTS, courtName, endLabel, formatDay, hourLabel, money, shiftDay } from './lib/domain';
+import type { Court, CourtId, Reservation, Settings } from './lib/types';
 export function Brand({compact=false}:{compact?:boolean}) {
-  return <a className={'brand '+(compact?'compact':'')} href="/" aria-label="Cancha Maciel, inicio"><span className="brand-mark"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="7" width="32" height="26" rx="1"/><path d="M20 7v26M4 15h6v10H4m32-10h-6v10h6"/><circle cx="20" cy="20" r="6"/></svg></span><span>CANCHA<strong>MACIEL<span className="brand-period">.</span></strong></span></a>;
+  return <a className={'brand '+(compact?'compact':'')} href="/" aria-label="Cancha YPF, inicio"><span className="brand-mark"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="7" width="32" height="26" rx="1"/><path d="M20 7v26M4 15h6v10H4m32-10h-6v10h6"/><circle cx="20" cy="20" r="6"/></svg></span><span>CANCHA<strong>YPF<span className="brand-period">.</span></strong></span></a>;
+}
+export function CourtSelector({value,onChange,disabled=false,courts=COURTS}:{value:CourtId;onChange:(id:CourtId)=>void;disabled?:boolean;courts?:Court[]}) {
+  return <div className="court-selector" role="group" aria-label="Elegir cancha">{courts.map(court=><button type="button" key={court.id} aria-pressed={value===court.id} disabled={disabled} onClick={()=>onChange(court.id)}><span>{court.name}</span>{!court.enabled&&<small>Pendiente de configuración</small>}</button>)}</div>;
 }
 export function Message({children,success=false}:{children:ReactNode;success?:boolean}) {
   return <div className={'message '+(success?'success':'')} role={success?'status':'alert'}>{success?<CheckCircle2 size={20}/>:<AlertCircle size={20}/>}<span>{children}</span></div>;
@@ -38,7 +41,7 @@ export function CopyLink({token}:{token:string}) {
   const link=window.location.origin+'/reserva#'+token;
   return <div className="copy-link"><label htmlFor="private-link">Tu enlace privado de reserva</label><div><input id="private-link" readOnly value={link} onFocus={e=>e.target.select()}/><button className="button secondary" onClick={async()=>{try{await navigator.clipboard.writeText(link);setCopied(true);}catch{document.getElementById('private-link')?.focus();}}}>{copied?<Check size={18}/>:<Copy size={18}/>} {copied?'Copiado':'Copiar'}</button></div><small>Guardalo: es tu acceso para consultar y cancelar. Compartilo solo con tu equipo.</small></div>;
 }
-export function SlotHeading({day,hour}:{day:string;hour:number}) {return <div className="slot-heading"><span>{formatDay(day,true)}</span><strong>{hourLabel(hour)} <span>—</span> {endLabel(hour)}</strong></div>;}
+export function SlotHeading({day,hour,courtId}:{day:string;hour:number;courtId?:CourtId}) {return <div className="slot-heading"><span>{courtId&&<b>{courtName(courtId)} · </b>}{formatDay(day,true)}</span><strong>{hourLabel(hour)} <span>—</span> {endLabel(hour)}</strong></div>;}
 export function LockedLabel() {return <span className="status blocked"><LockKeyhole size={15}/> No disponible</span>;}
 
 
